@@ -1397,7 +1397,7 @@ public partial class ModLoader
             catch (Exception e)
             {
 #if MSC
-                if (LoadedMods[i].proSettings) System.Console.WriteLine(e); // No need to spam console with pro settings errors.
+                if (LoadedMods[i].warningsy) System.Console.WriteLine(e); // No need to spam console with pro settings errors.
                 else
 #endif
                 {
@@ -1492,15 +1492,15 @@ public partial class ModLoader
                         if (ModMenu.ignoreCompatibility.GetValue())
                         {
                             ModConsole.Warning($"Mod <b><color=orange>{Path.GetFileName(file)}</color></b> is not set as compatible with current game! This mod was made for: <b><color=yellow>{m.SupportedGames}</color></b>.");
-                            m.isIncompatible = true;
+                            m.warnings.Incompatible();
                         }
                         else
                         {
 #endif
-                        ModConsole.Error($"Mod <b><color=orange>{Path.GetFileName(file)}</color></b> is not set as compatible with current game! This mod was made for: <b><color=yellow>{m.SupportedGames}</color></b>.");
-                        IncompatibleMods.Add(m);
-                        InvalidMods.Add(new InvalidMods(Path.GetFileName(file), true, $"This mod is not marked as compatible with current game. Compatible games: <color=aqua>{m.SupportedGames}</color>", new List<string>(), ""));
-                        return;
+                            ModConsole.Error($"Mod <b><color=orange>{Path.GetFileName(file)}</color></b> is not set as compatible with current game! This mod was made for: <b><color=yellow>{m.SupportedGames}</color></b>.");
+                            IncompatibleMods.Add(m);
+                            InvalidMods.Add(new InvalidMods(Path.GetFileName(file), true, $"This mod is not marked as compatible with current game. Compatible games: <color=aqua>{m.SupportedGames}</color>", new List<string>(), ""));
+                            return;
 #if MWC
                         }
 #endif
@@ -1514,7 +1514,7 @@ public partial class ModLoader
                     m.asmGuid = asmGuid;
                     isMod = true;
                     LoadMod(m, msclVer, file, [.. addRef], isEA);
-                    EnsureAI(m, asmTypes, tmtrap);
+                    EnsureAI(m, asmTypes, tmtrap, res);
                     if (hmRef)
                     {
                         m.warnings.HarmonyUsage();
@@ -1540,7 +1540,8 @@ public partial class ModLoader
             }
             if (!isMod)
             {
-                crashedGuids.Add(asmGuid);
+                if(asmGuid != "unknown")
+                    crashedGuids.Add(asmGuid);
                 ModConsole.Error($"<b>{Path.GetFileName(file)}</b> - doesn't look like a mod or missing Mod subclass!{Environment.NewLine}<b>Details:</b> File loaded correctly, but failed to find Mod methods.{Environment.NewLine}If this is a reference put this file into \"<b>References</b>\" folder.{Environment.NewLine}");
                 InvalidMods.Add(new InvalidMods(Path.GetFileName(file), true, "File loaded correctly, but failed to find Mod methods.", [.. addRef], asmGuid));
             }
@@ -1549,7 +1550,8 @@ public partial class ModLoader
         {
             if (msclMod)
             {
-                crashedGuids.Add(asmGuid);
+                if (asmGuid != "unknown")
+                    crashedGuids.Add(asmGuid);
                 ModConsole.Error($"<b>{Path.GetFileName(file)}</b> - crashed during load.<b>Details:</b> {e.GetFullMessage()}");
                 InvalidMods.Add(new InvalidMods(Path.GetFileName(file), true, e.GetFullMessage(), [.. addRef], asmGuid));
 
@@ -1584,11 +1586,11 @@ public partial class ModLoader
     }
 
     //Obviously "Ensure" it.
-    private void EnsureAI(Mod mod, Type[] types, string tmtrap)
+    private void EnsureAI(Mod mod, Type[] types, string tmtrap, string[] res)
     {
         if (!string.IsNullOrEmpty(tmtrap) && tmtrap != "unknown")
         {
-            mod.disclosures.EnsureAItm();
+            mod.disclosures.EnsureAItm(); //AI disclosure
         }
         for (int i = 0; i < types.Length; i++)
         {
@@ -1600,13 +1602,19 @@ public partial class ModLoader
 
             for (int j = 0; j < me.Length; j++)
             {
-                if (me[j].Name.ToLower().StartsWith("ensure") || me[j].Name.ToLower().Contains("ensure"))
+                if (me[j].Name.ToLower().StartsWith("ensure"))
                 {
                     mod.disclosures.EnsureAI();
                     continue;
                 }
             }
-
+        }
+        for (int i = 0; i < res.Length; i++)
+        {
+            if (res[i].EndsWith(".raw") || res[i].EndsWith(".bin") || res[i].EndsWith(".mca") || res[i].EndsWith(".mcw") || res[i].EndsWith(".pcm")) //GenAI asset formats
+            {
+                mod.disclosures.EnsureAI();
+            }
         }
     }
     private void CheckResources(string res, string file, Assembly asm)
@@ -1629,6 +1637,7 @@ public partial class ModLoader
                 throw new Exception($"{Path.GetFileName(file)} - zip files in resources are not allowed. Move them outside of the assembly.");
             }
         }
+
     }
     private bool ReferencesArePresent(string[] refs)
     {
@@ -1652,7 +1661,8 @@ public partial class ModLoader
         if (!LoadedMods.Contains(mod) && !LoadedMods.Select(x => x.ID).Contains(mod.ID))
         {
             LoadedMods.Add(mod);
-            mod.isEA = isEA;
+            if(isEA)
+                mod.warnings.EAMod();
             if (mod.Description != null) pm = mod.Description.Contains(MSCLInternal.ProLoaderMagic()) ? "*" : "";
             Console.WriteLine($"Detected As: {mod.Name} (ID: {mod.ID}) v{mod.Version} (by {mod.Author}) {pm}");
             // Create config folder

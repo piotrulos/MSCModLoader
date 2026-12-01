@@ -19,7 +19,6 @@ public partial class Mod
     [Obsolete("This doesn't do anything")]
     public ModSettings modSettings;
 
-    internal bool proSettings;
     internal virtual void MenuOnLoad() { }
     internal virtual void PostLoad() { }
     internal virtual void OnSave() { }

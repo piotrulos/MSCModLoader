@@ -63,6 +63,7 @@
   <ItemGroup>
     <Reference Include="0Harmony">
       <HintPath>..\..\..\..\..\Steam\steamapps\common\My Summer Car\mysummercar_Data\Managed\0Harmony.dll</HintPath>
+      <Private>False</Private>
     </Reference>
     <Reference Include="Assembly-CSharp" Condition="!$(DefineConstants.Contains('Mini'))">
       <HintPath>..\..\..\..\..\Steam\steamapps\common\My Summer Car\mysummercar_Data\Managed\Assembly-CSharp.dll</HintPath>
@@ -74,6 +75,7 @@
     </Reference>
     <Reference Include="cInput" Condition="!$(DefineConstants.Contains('Mini'))">
       <HintPath>..\..\..\..\..\Steam\steamapps\common\My Summer Car\mysummercar_Data\Managed\cInput.dll</HintPath>
+      <Private>False</Private>
     </Reference>
     <Reference Include="ES2, Version=0.0.0.0, Culture=neutral, processorArchitecture=MSIL" Condition="!$(DefineConstants.Contains('Mini'))">
       <SpecificVersion>False</SpecificVersion>
@@ -90,6 +92,7 @@
     </Reference>
     <Reference Include="MSCCoreLibrary">
       <HintPath>..\..\..\..\..\Steam\steamapps\common\My Summer Car\Mods\References\MSCCoreLibrary.dll</HintPath>
+      <Private>False</Private>
     </Reference>
     <Reference Include="NAudio" Condition="!$(DefineConstants.Contains('Mini'))">
       <HintPath>..\..\..\..\..\Steam\steamapps\common\My Summer Car\mysummercar_Data\Managed\NAudio.dll</HintPath>
@@ -123,6 +126,7 @@
     <Reference Include="System.Data" />
     <Reference Include="System.Xml">
       <HintPath>..\..\..\..\..\Steam\steamapps\common\My Summer Car\mysummercar_Data\Managed\System.Xml.dll</HintPath>
+      <Private>False</Private>
     </Reference>
     <Reference Include="UnityEngine">
       <HintPath>..\..\..\..\..\Steam\steamapps\common\My Summer Car\mysummercar_Data\Managed\UnityEngine.dll</HintPath>

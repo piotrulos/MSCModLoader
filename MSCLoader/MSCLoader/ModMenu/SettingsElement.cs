@@ -1,4 +1,6 @@
 ﻿extern alias Unity; //Workaround for TG's BS where he put outline in Assembly-CSharp for no reason.
+
+using System;
 using UnityEngine.UI;
 using Outline = Unity.UnityEngine.UI.Outline;
 
@@ -34,30 +36,52 @@ internal class SettingsElement : MonoBehaviour
     public ColorPicker colorPicker;
 
 #if !Mini
-    internal void SetupCheckbox(string name, bool value, ToggleGroup toggleGroup)
+    internal void SetupCheckbox(SettingsCheckBox settingsCheckBox, Transform listView)
     {
-        settingName.text = name;
-        checkBox.isOn = value;
-        if (toggleGroup != null)
-            checkBox.group = toggleGroup;
+        name = name.Replace("(Clone)", $"({settingsCheckBox.ID})");
+        settingName.text = settingsCheckBox.Name;
+        checkBox.isOn = settingsCheckBox.Value;
+        settingsCheckBox.SettingsElement = this;
+        checkBox.onValueChanged.AddListener(delegate
+        {
+            settingsCheckBox.Value = checkBox.isOn;
+            settingsCheckBox.DoAction?.Invoke();
+        });
+        transform.SetParent(listView, false);
+        gameObject.SetActive(settingsCheckBox.IsVisible);
+    }
+    internal void SetupCheckboxGroup(SettingsCheckBoxGroup settingsCheckBoxGroup, ToggleGroup toggleGroup, Transform listView)
+    {
+        name = name.Replace("(Clone)", $"({settingsCheckBoxGroup.ID})");
+        settingName.text = settingsCheckBoxGroup.Name;
+        checkBox.isOn = settingsCheckBoxGroup.Value;
+        checkBox.group = toggleGroup;
+        settingsCheckBoxGroup.SettingsElement = this;
+        if (settingsCheckBoxGroup.Value)
+            checkBox.group.NotifyToggleOn(checkBox);
+        checkBox.onValueChanged.AddListener(delegate
+        {
+            settingsCheckBoxGroup.Value = checkBox.isOn;
+            settingsCheckBoxGroup.DoAction?.Invoke();
+        });
+        transform.SetParent(listView, false);
+        gameObject.SetActive(settingsCheckBoxGroup.IsVisible);
     }
 
     internal void SetupButton(SettingsButton btn)
     {
+        name = name.Replace("(Clone)", $"({btn.Name})");
+        btn.SettingsElement = this;
         settingName.text = btn.Name.ToUpper();
         settingName.color = btn.TextColor;
         button.GetComponent<Image>().color = btn.BackgroundColor;
-    }
-
-    internal void SetupButton(string name, Color textColor, Color btnColor)
-    {
-        settingName.text = name.ToUpper();
-        settingName.color = textColor;
-        button.GetComponent<Image>().color = btnColor;
+        button.onClick.AddListener(btn.DoAction.Invoke);
     }
 
     internal void SetupButtonWithIcon(SettingsButton btn)
     {
+        name = name.Replace("(Clone)", $"({btn.Name})");
+        btn.SettingsElement = this;
         settingName.text = btn.Name.ToUpper();
         settingName.color = btn.TextColor;
         button.GetComponent<Image>().color = btn.BackgroundColor;
@@ -65,19 +89,17 @@ internal class SettingsElement : MonoBehaviour
         if (btn.PredefinedIcon == SettingsButton.ButtonIcon.Custom)
         {
             if (btn.CustomIcon == null)
-            {
                 ModConsole.Error($"Custom icon for Button {btn.Name} is null.");
-            }
             else
-            {
                 iconElement.texture = btn.CustomIcon;
-            }
+
         }
         else
         {
             iconElement.texture = iconPack[(int)btn.PredefinedIcon];
         }
         iconElement.gameObject.SetActive(true);
+        button.onClick.AddListener(btn.DoAction.Invoke);
     }
 
     internal void SetupButtonWithIcon(string name, Color textColor, Color btnColor, SettingsButton.ButtonIcon icon, Texture2D customIcon = null, bool iconOnRight = false)
@@ -90,41 +112,139 @@ internal class SettingsElement : MonoBehaviour
         iconElement.texture = iconPack[(int)icon];
         iconElement.gameObject.SetActive(true);
     }
-    internal void SetupSliderInt(string name, int val, int min, int max, string[] textValues)
+    internal void SetupResetButton(SettingsResetButton resetbtn)
     {
-        value.text = textValues != null ? textValues[val] : val.ToString();
-        settingName.text = name;
+        name = name.Replace("(Clone)", $"({resetbtn.Name})");
+        resetbtn.SettingsElement = this;
+        SetupButtonWithIcon(resetbtn.Name.ToUpper(), Color.white, Color.black, SettingsButton.ButtonIcon.Reset);
+    }
+
+    internal void SetupSliderInt(SettingsSliderInt settingsSliderInt)
+    {
+        name = name.Replace("(Clone)", $"({settingsSliderInt.ID})");
+
+        settingsSliderInt.SettingsElement = this;
+        value.text = settingsSliderInt.TextValues != null ? settingsSliderInt.TextValues[settingsSliderInt.Value] : settingsSliderInt.Value.ToString();
+        settingName.text = settingsSliderInt.Name;
         slider.wholeNumbers = true;
-        slider.minValue = min;
-        slider.maxValue = max;
-        slider.value = val;
+        slider.minValue = settingsSliderInt.MinValue;
+        slider.maxValue = settingsSliderInt.MaxValue;
+        slider.value = settingsSliderInt.Value;
+        slider.onValueChanged.AddListener(delegate
+        {
+            settingsSliderInt.SetValue((int)slider.value);
+            if (settingsSliderInt.TextValues != null)
+            {
+                value.text = settingsSliderInt.TextValues[settingsSliderInt.Value];
+            }
+            settingsSliderInt.DoAction?.Invoke();
+        });
     }
-
-    internal void SetupSlider(string name, float val, float min, float max)
+    internal void SetupSlider(SettingsSlider settingsSlider)
     {
-        settingName.text = name;
-        value.text = val.ToString();
+        name = name.Replace("(Clone)", $"({settingsSlider.ID})");
+
+        settingsSlider.SettingsElement = this;
+        settingName.text = settingsSlider.Name;
+        value.text = settingsSlider.Value.ToString();
         slider.wholeNumbers = false;
-        slider.minValue = min;
-        slider.maxValue = max;
-        slider.value = val;
+        slider.minValue = settingsSlider.MinValue;
+        slider.maxValue = settingsSlider.MaxValue;
+        slider.value = settingsSlider.Value;
+        slider.onValueChanged.AddListener(delegate
+        {
+            settingsSlider.SetValue((float)Math.Round(slider.value, settingsSlider.DecimalPoints));
+            settingsSlider.DoAction?.Invoke();
+        });
+    }
+    internal void SetupTextBox(SettingsTextBox settingsTextBox)
+    {
+        name = name.Replace("(Clone)", $"({settingsTextBox.ID})");
+
+        settingsTextBox.SettingsElement = this;
+        settingName.text = settingsTextBox.Name;
+        settingName.color = Color.white;
+        placeholder.text = settingsTextBox.Placeholder;
+        textBox.contentType = settingsTextBox.ContentType;
+        textBox.text = settingsTextBox.Value;
+        textBox.onValueChange.AddListener(delegate
+        {
+            settingsTextBox.Value = textBox.text;
+        });
+    }
+    
+    internal void SetupTextArea(SettingsTextArea settingsTextArea)
+    {
+        name = name.Replace("(Clone)", $"({settingsTextArea.ID})");
+
+        settingsTextArea.SettingsElement = this;
+        settingName.text = settingsTextArea.Name;
+        settingName.color = Color.white;
+        placeholder.text = settingsTextArea.Placeholder;
+        textBox.text = settingsTextArea.Value;
+        textBox.onValueChange.AddListener(delegate
+        {
+            settingsTextArea.Value = textBox.text;
+        });
+    }
+    internal void SetupDropDown(SettingsDropDownList settingsDropDownList)
+    {
+        name = name.Replace("(Clone)", $"({settingsDropDownList.ID})");
+
+        settingsDropDownList.SettingsElement = this;
+        settingName.text = settingsDropDownList.Name;
+        dropDownList.Items = [];
+        for (int i = 0; i < settingsDropDownList.ArrayOfItems.Length; i++)
+        {
+            string s = settingsDropDownList.ArrayOfItems[i];
+            DropDownListItem ddli = new DropDownListItem(s, i.ToString());
+            dropDownList.Items.Add(ddli);
+        }
+        dropDownList.SelectedIndex = settingsDropDownList.Value;
+        dropDownList.OnSelectionChanged = delegate
+        {
+            settingsDropDownList.Value = dropDownList.SelectedIndex;
+            settingsDropDownList.DoAction?.Invoke();
+        };
+    }
+    internal void SetupColorPicker(SettingsColorPicker settingsColorPicker)
+    {
+        name = name.Replace("(Clone)", $"({settingsColorPicker.ID})");
+
+        settingsColorPicker.SettingsElement = this; 
+        settingName.text = settingsColorPicker.Name;
+        colorPicker.CurrentColor = settingsColorPicker.GetValue();
+        if (settingsColorPicker.ShowAlpha)
+        {
+            colorPicker.AlphaSlider.SetActive(true);
+        }
+        colorPicker.onValueChanged.AddListener((Color32 col) =>
+        {
+            settingsColorPicker.SetValue(col);
+            settingsColorPicker.DoAction?.Invoke();
+        });
     }
 
-    internal void SetupTextBox(string name, string val, string plholder, InputField.ContentType contentType)
+    internal void SetupText(SettingsText settingsText, Transform listView)
     {
-        settingName.text = name;
-        settingName.color = Color.white;
-        placeholder.text = plholder;
-        textBox.contentType = contentType;
-        textBox.text = val;
-    }
+        name = name.Replace("(Clone)", $"({settingsText.ID})");
 
-    internal void SetupTextArea(string name, string val, string plholder)
+        settingsText.SettingsElement = this;
+        settingName.text = settingsText.Name;
+        settingName.alignment = settingsText.Alignment;
+        transform.SetParent(listView, false);
+        gameObject.SetActive(settingsText.IsVisible);
+    }
+    internal void SetupTitle(SettingsTitle settingsTitle, Transform listView)
     {
-        settingName.text = name;
-        settingName.color = Color.white;
-        placeholder.text = plholder;
-        textBox.text = val;
+        name = name.Replace("(Clone)", $"({settingsTitle.ID})");
+        settingsTitle.SettingsElement = this;
+        settingName.text = settingsTitle.Name.ToUpper();
+        settingName.alignment = settingsTitle.Alignment;
+        OutlineColor.enabled = settingsTitle.Outline;
+        OutlineColor.effectColor = settingsTitle.OutlineColor;
+        transform.SetParent(listView, false);
+        gameObject.SetActive(settingsTitle.IsVisible);
     }
 
     internal void StretchElement()

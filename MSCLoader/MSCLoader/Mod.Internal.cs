@@ -35,14 +35,16 @@ internal class ModWarnings
         IsObfuscated = 2,
         NoValidEntryPoint = 4,
         HarmonyUsage = 8,
-        IsEarlyAccess = 16
-
+        IsEarlyAccess = 16,
+        ModifiedFile = 32,
+        ProCompLayer = 64,
+        Incompatible = 128
     }
     private WarningType warnings = WarningType.None;
     internal string[] nativeAssemblies = [];
     internal bool HasWarnings => warnings != WarningType.None;
     internal bool GetWarning(WarningType type) => (warnings & type) == type;
- //   internal WarningType GetWarnings() => warnings;
+    internal bool IsPro => GetWarning(WarningType.ProCompLayer);
 
     internal void NativeAssembliesFound(string[] assemblies)
     {
@@ -52,6 +54,9 @@ internal class ModWarnings
     internal void Obf() => warnings |= WarningType.IsObfuscated;
     internal void NoValidEntryPoint() => warnings |= WarningType.NoValidEntryPoint;
     internal void HarmonyUsage() => warnings |= WarningType.HarmonyUsage;
+    internal void Incompatible() => warnings |= WarningType.Incompatible;
+    internal void EAMod() => warnings |= WarningType.IsEarlyAccess;
+    internal void ProCompatibility() => warnings |= WarningType.ProCompLayer;
 }
 
 public partial class Mod
@@ -131,8 +136,6 @@ public partial class Mod
     internal bool menuCallbacks = false;
     internal bool hideResetAllSettings = false;
     internal bool disableWarn = false;
-    internal bool isEA = false;
-    internal bool isIncompatible = false;
     internal bool hasConflict = false;
 
 

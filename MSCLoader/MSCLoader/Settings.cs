@@ -27,6 +27,7 @@ internal enum SettingsType
     TextBox,
     TextArea,
     Text,
+    Title,
     DropDown,
     ColorPicker,
     HeaderGroup,

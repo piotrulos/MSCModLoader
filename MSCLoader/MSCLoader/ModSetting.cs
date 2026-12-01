@@ -9,7 +9,7 @@ namespace MSCLoader;
 /// </summary>
 public class ModSetting
 {
-    internal string ID;
+    internal string ID = "none";
     internal string Name;
     internal Action DoAction;
     internal SettingsType SettingType;
@@ -478,14 +478,9 @@ public class SettingsColorPicker : ModSetting
 /// </summary>
 public class SettingsHeader : ModSetting
 {
-#if MSC
-    internal Color BackgroundColor = new Color32(95, 34, 18, 255);
-    internal Color TextColor = new Color32(236, 229, 2, 255);
-#elif MWC
+    internal Color BackgroundColor = ModUI.DefaultBackgroundColor;
+    internal Color TextColor = ModUI.DefaultTextColor;
 
-    internal Color BackgroundColor = new Color32(18, 76, 101, 255);
-    internal Color TextColor = new Color32(0, 234, 255, 255);
-#endif
     internal bool CollapsedByDefault = false;
 
     /// <summary>
@@ -591,6 +586,52 @@ public class SettingsText : ModSetting
 
 }
 
+/// <summary>
+/// Settings Title
+/// </summary>
+public class SettingsTitle : ModSetting
+{
+    internal TextAnchor Alignment = TextAnchor.MiddleLeft;
+
+    internal Color BackgroundColor = ModUI.DefaultBackgroundColor;
+    internal Color TextColor = ModUI.DefaultTextColor;
+
+    internal bool Outline = false;
+    internal Color OutlineColor = Color.white;
+
+    /// <summary>
+    /// Get Text value
+    /// </summary>
+    /// <returns>TextBox string value</returns>
+    public string GetValue()
+    {
+        return Name;
+    }
+
+    /// <summary>
+    /// Set value for Text
+    /// </summary>
+    /// <param name="value">value</param>
+    public void SetValue(string value)
+    {
+        UpdateName(value);
+    }
+
+    internal SettingsTitle(string name, TextAlignment textAlignment, bool visibleByDefault) : base(null, name, null, SettingsType.Title, visibleByDefault)
+    {
+        Alignment = (TextAnchor)(textAlignment + 3); //Convert TextAlignment to TextAnchor (TextAlignment is easier for modders)
+    }
+
+    internal SettingsTitle(string name, TextAlignment textAlignment, Color backgroundColor, Color textColor, bool outline, Color outlineColor, bool visibleByDefault) : base(null, name, null, SettingsType.Title, visibleByDefault)
+    {
+        Alignment = (TextAnchor)(textAlignment + 3); //Convert TextAlignment to TextAnchor (TextAlignment is easier for modders)
+        BackgroundColor = backgroundColor;
+        TextColor = textColor;
+        Outline = outline;
+        OutlineColor = outlineColor;
+    }
+
+}
 /// <summary>
 /// Settings Button 
 /// </summary>
@@ -722,9 +763,60 @@ public class SettingsButton : ModSetting
 public class SettingsGroupLayout : ModSetting
 {
     internal bool IsHorizontal = false;
+    internal bool StretchElements = true;
+    internal TextAnchor Alignment = TextAnchor.MiddleLeft;
+    internal float Spacing = 5f;
+    internal RectOffset Padding = new(0, 0, 0, 0);
+
+    internal bool OutlineEnabled = false;
+    internal Color32 OutlineColor = Color.white;
+    internal Color32 BackgroundColor = ModUI.DefaultBackgroundColor;
+    
+
     internal SettingsGroupLayout(bool isHorizontal, bool visibleByDefault) : base(SettingsType.LayoutGroup, visibleByDefault)
     {
         IsHorizontal = isHorizontal;
+    }
+
+    internal SettingsGroupLayout(bool isHorizontal, bool visibleByDefault, bool stretchElements, TextAlignment alignment, float spacing, RectOffset padding) : base(SettingsType.LayoutGroup, visibleByDefault)
+    {
+        IsHorizontal = isHorizontal;
+        Alignment = (TextAnchor)(alignment + 3);
+        Spacing = spacing;
+        Padding = padding;
+        StretchElements = stretchElements;
+    }
+    public void SetBackgroundColor(Color32 backgroundColor)
+    {
+        BackgroundColor = backgroundColor;
+    }
+    public void StretchChildElements(bool stretch)
+    {
+        StretchElements = stretch;
+    }
+    public void SetChildAlignment(TextAlignment alignment)
+    {
+        Alignment = (TextAnchor)(alignment + 3);
+    }
+    public void SetChildElementSpacing(float spacing)
+    {
+        SetChildElementSpacingAndPadding(spacing, Padding);
+    }
+    public void SetChildElementPadding(RectOffset padding)
+    {
+        SetChildElementSpacingAndPadding(Spacing, padding);
+    }
+    public void SetChildElementSpacingAndPadding(float spacing, RectOffset padding)
+    {
+        Spacing = spacing;
+        Padding = padding;
+
+    }
+    public void EnableOutline() => EnableOutline(Color.white);
+    public void EnableOutline(Color32 color)
+    {
+        OutlineEnabled = true;
+        OutlineColor = color;
     }
 }
 

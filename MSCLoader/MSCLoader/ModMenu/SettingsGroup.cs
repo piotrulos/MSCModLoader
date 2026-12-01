@@ -22,6 +22,7 @@ internal class SettingsGroup : MonoBehaviour
     public Text HeaderTitle;
     public Image HeaderBackground;
     public GameObject HeaderListView;
+
     public void Toggle()
     {      
         if (!isHeader) return;
@@ -110,5 +111,17 @@ internal class SettingsGroup : MonoBehaviour
 
         }
         anim = false;
+    }
+
+    internal void SetupLaoyoutGroup(SettingsGroupLayout sgl)
+    {
+        layoutGroup.childForceExpandWidth = sgl.StretchElements;
+        layoutGroup.childAlignment = sgl.Alignment;
+        layoutGroup.spacing = sgl.Spacing;
+        layoutGroup.padding = sgl.Padding;
+
+        outline.enabled = sgl.OutlineEnabled;
+        outline.effectColor = sgl.OutlineColor;
+        background.color = sgl.BackgroundColor;
     }
 }

@@ -30,7 +30,12 @@ internal class PopupController : MonoBehaviour
                     currentTransform = mmv.SettingsLayoutGroup(popupWindow.settingElements[i], currentTransform);
                     break;
                 case SettingsType.LayoutGroupEnd:
-                    currentTransform = popupWindowGroup.PopupListView.transform;
+                    if (currentTransform.name == "Content")
+                    {
+                        ModConsole.Error($"Popup error - EndGroup can be only called after creating VerticalGroup or HorizontalGroup");
+                        break;
+                    }
+                    currentTransform = currentTransform.parent;
                     break;
                 default:
                     mmv.SettingsList(popupWindow.settingElements[i], currentTransform);
@@ -64,7 +69,12 @@ internal class PopupController : MonoBehaviour
                     currentTransform = mmv.SettingsLayoutGroup(popupSetting.settingElements[i], currentTransform);
                     break;
                 case SettingsType.LayoutGroupEnd:
-                    currentTransform = popupSettingGroup.PopupListView.transform;
+                    if(currentTransform.name == "Content")
+                    {
+                        ModConsole.Error($"Popup error - EndGroup can be only called after creating VerticalGroup or HorizontalGroup");
+                        break;
+                    }
+                    currentTransform = currentTransform.parent;
                     break;
                 default:
                     mmv.SettingsList(popupSetting.settingElements[i], currentTransform);

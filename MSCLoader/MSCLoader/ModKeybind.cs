@@ -24,8 +24,8 @@ public class ModKeybind
 /// </summary>
 public class KeybindHeader : ModKeybind
 {
-    internal Color BackgroundColor = new Color32(95, 34, 18, 255);
-    internal Color TextColor = new Color32(236, 229, 2, 255);
+    internal Color BackgroundColor = ModUI.DefaultBackgroundColor;
+    internal Color TextColor = ModUI.DefaultTextColor;
     internal bool CollapsedByDefault = false;
 
     /// <summary>

@@ -25,7 +25,7 @@ public class ModSettings
     [System.Obsolete("=> Settings.AddButton", true)]
     public SettingButton AddButton(string id, string buttonText, string name = "", UnityAction action = null, bool blockSuspension = false)
     {
-        mod.proSettings = true;
+        mod.warnings.ProCompatibility();
         Settings.AddButton(mod, buttonText, delegate
         {
             if (action != null) action.Invoke();
@@ -46,7 +46,7 @@ public class ModSettings
     [System.Obsolete("=> Settings.AddHeader", true)]
     public SettingHeader AddHeader(string text, Color backgroundColor, Color textColor, Color outlineColor)
     {
-        mod.proSettings = true;
+        mod.warnings.ProCompatibility();
         Settings.AddHeader(mod, text, backgroundColor, textColor);
         GameObject d = new GameObject("zzzDummyProShitIgnoreThat");
         return d.AddComponent<SettingHeader>();
@@ -71,7 +71,7 @@ public class ModSettings
     [System.Obsolete("=> Settings.AddSlider", true)]
     public SettingSlider AddSlider(string id, string name, int value, int minValue, int maxValue, UnityAction action)
     {
-        mod.proSettings = true;
+        mod.warnings.ProCompatibility();
 
         SettingsSliderInt slider = Settings.AddSlider(mod, id, name, minValue, maxValue, value, delegate
         {
@@ -92,7 +92,7 @@ public class ModSettings
     [System.Obsolete("=> Settings.AddText", true)]
     public SettingText AddText(string text)
     {
-        mod.proSettings = true;
+        mod.warnings.ProCompatibility();
         Settings.AddText(mod, text);
         return new SettingText();
     }
@@ -113,7 +113,7 @@ public class ModSettings
     [System.Obsolete("=> Settings.AddTextBox", true)]
     public SettingTextBox AddTextBox(string id, string name, string value, UnityAction action, string placeholder = "ENTER TEXT...", InputField.CharacterValidation inputType = InputField.CharacterValidation.None)
     {
-        mod.proSettings = true;
+        mod.warnings.ProCompatibility();
         SettingsTextBox set = Settings.AddTextBox(mod, id, name, value, placeholder);
         GameObject d = new GameObject("zzzDummyProShitIgnoreThat");
         d.AddComponent<SettingTextBox>().SettingTextBoxC(set);
@@ -135,7 +135,7 @@ public class ModSettings
     [System.Obsolete("=> Settings.AddCheckBox", true)]
     public SettingToggle AddToggle(string id, string name, bool value, UnityAction action)
     {
-        mod.proSettings = true;
+        mod.warnings.ProCompatibility();
         SettingsCheckBox set = Settings.AddCheckBox(mod, id, name, value, delegate
         {
             if (action != null) action.Invoke();

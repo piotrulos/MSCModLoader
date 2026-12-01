@@ -16,12 +16,14 @@ internal class ModMenuView : MonoBehaviour
     public GameObject ButtonPrefab, CheckBoxPrefab, KeyBindPrefab, LabelPrefab, SliderPrefab, TextBoxPrefab, TextAreaPrefab;
     public GameObject DropDownListPrefab, ColorPickerPrefab;
     public GameObject VerticalGroupPrefab, HorizontalGroupPrefab;
+    public GameObject TitlePrefab, HStretcherPrefab;
 
     [Header("Views")]
     public UniversalView universalView;
     public bool modList = false;
     public GameObject modListView;
 #if !Mini
+    private Dictionary<string, ToggleGroup> toggleGroups;
     public void RefreshTabs()
     {
         if (ModLoader.InvalidMods.Count > 0)
@@ -138,6 +140,7 @@ internal class ModMenuView : MonoBehaviour
     {
         modList = false;
         RemoveChildren(listView.transform);
+        toggleGroups = [];
         Transform currentTransform = null;
         for (int i = 0; i < Settings.GetModSettings(ModLoader.LoadedMods[0]).Count; i++)
         {
@@ -379,12 +382,12 @@ internal class ModMenuView : MonoBehaviour
     public void ModSettingsList(GameObject listView, Mod mod)
     {
         RemoveChildren(listView.transform);
+        toggleGroups = [];
         listView.GetComponentInParent<ScrollRect>().verticalNormalizedPosition = 0;
         Transform currentTransform = null;
-        Transform previousTransform = null;
         //If first settings element is not header, create one.
 #if MSC
-        if (mod.proSettings)
+        if (mod.warnings.IsPro)
         {
             SettingsGroup header = CreateHeader(listView.transform, "Incompatible settings", Color.white);
             header.HeaderBackground.color = Color.red;
@@ -403,25 +406,17 @@ internal class ModMenuView : MonoBehaviour
             {
                 case SettingsType.HeaderGroup:
                     currentTransform = SettingsHeader(Settings.GetModSettings(mod)[i], listView.transform);
-                    previousTransform = null;
                     break;
                 case SettingsType.LayoutGroup:
-                    if (previousTransform == null)
-                    {
-                        previousTransform = currentTransform;
-                        currentTransform = SettingsLayoutGroup(Settings.GetModSettings(mod)[i], currentTransform);
-                    }
-                    else
-                        ModConsole.Error($"<b>{mod.ID}</b> Settings error - Groups cannot be nested, end previous group first.");
+                    currentTransform = SettingsLayoutGroup(Settings.GetModSettings(mod)[i], currentTransform);
                     break;
                 case SettingsType.LayoutGroupEnd:
-                    if (previousTransform != null)
+                    if (currentTransform.name == "HeaderContent")
                     {
-                        currentTransform = previousTransform;
-                        previousTransform = null;
+                        ModConsole.Error($"<b>{mod.ID}</b> Settings error - EndGroup can be only called after creating VerticalGroup or HorizontalGroup and before creating new Header (Headers can't be in group so header already closes previous group).");
+                        break;
                     }
-                    else
-                        ModConsole.Error($"<b>{mod.ID}</b> Settings error - EndGroup can be only called after creating VerticalGroup or HorizontalGroup. And before creating new Header (Headers can't be in group so header already closes previous group).");
+                    currentTransform = currentTransform.parent;
                     break;
                 default:
                     SettingsList(Settings.GetModSettings(mod)[i], currentTransform);
@@ -505,10 +500,10 @@ internal class ModMenuView : MonoBehaviour
     }
     internal Transform SettingsLayoutGroup(ModSetting set, Transform listView)
     {
-        SettingsGroupLayout setting = (SettingsGroupLayout)set;
-        SettingsGroup group = CreateGroup(listView.transform, setting.IsHorizontal);
-        setting.HeaderElement = group;
-        group.gameObject.SetActive(setting.IsVisible);
+        SettingsGroupLayout sgl = (SettingsGroupLayout)set;
+        SettingsGroup group = CreateGroup(listView.transform, sgl);
+        sgl.HeaderElement = group;
+        group.gameObject.SetActive(sgl.IsVisible);
         return group.HeaderListView.transform;
     }
 
@@ -520,59 +515,34 @@ internal class ModMenuView : MonoBehaviour
                 SettingsCheckBox settingCheckBox = (SettingsCheckBox)set;
                 GameObject checkboxP = Instantiate(CheckBoxPrefab);
                 SettingsElement checkbox = checkboxP.GetComponent<SettingsElement>();
-                settingCheckBox.SettingsElement = checkbox;
-                checkbox.SetupCheckbox(settingCheckBox.Name, settingCheckBox.Value, null);
-                checkbox.checkBox.onValueChanged.AddListener(delegate
-                {
-                    settingCheckBox.Value = checkbox.checkBox.isOn;
-                    if (settingCheckBox.DoAction != null)
-                        settingCheckBox.DoAction.Invoke();
-                });
-                checkbox.transform.SetParent(listView, false);
-                checkbox.gameObject.SetActive(settingCheckBox.IsVisible);
+                checkbox.SetupCheckbox(settingCheckBox, listView);
                 break;
             case SettingsType.CheckBoxGroup:
                 SettingsCheckBoxGroup settingsCheckBoxGroup = (SettingsCheckBoxGroup)set;
-                GameObject group;
-                if (listView.FindChild(settingsCheckBoxGroup.CheckBoxGroup) == null)
+                ToggleGroup tg;
+                if (toggleGroups.ContainsKey(settingsCheckBoxGroup.CheckBoxGroup))
                 {
-                    group = new GameObject(settingsCheckBoxGroup.CheckBoxGroup);
-                    group.AddComponent<ToggleGroup>();
-                    group.transform.SetParent(listView, false);
+                    tg = toggleGroups[settingsCheckBoxGroup.CheckBoxGroup];
                 }
                 else
-                    group = listView.FindChild(settingsCheckBoxGroup.CheckBoxGroup).gameObject;
+                {
+                    GameObject group = new GameObject(settingsCheckBoxGroup.CheckBoxGroup);
+                    tg =  group.AddComponent<ToggleGroup>();
+                    group.transform.SetParent(listView, false);
+                    toggleGroups.Add(settingsCheckBoxGroup.CheckBoxGroup, tg);
+                }
                 GameObject checkboxGP = Instantiate(CheckBoxPrefab);
                 SettingsElement checkboxG = checkboxGP.GetComponent<SettingsElement>();
-                settingsCheckBoxGroup.SettingsElement = checkboxG;
-                checkboxG.SetupCheckbox(settingsCheckBoxGroup.Name, settingsCheckBoxGroup.Value, group.GetComponent<ToggleGroup>());
-
-                if (settingsCheckBoxGroup.Value)
-                    checkboxG.checkBox.group.NotifyToggleOn(checkboxG.checkBox);
-                checkboxG.checkBox.onValueChanged.AddListener(delegate
-                {
-                    settingsCheckBoxGroup.Value = checkboxG.checkBox.isOn;
-                    if (settingsCheckBoxGroup.DoAction != null)
-                        settingsCheckBoxGroup.DoAction.Invoke();
-                });
-                checkboxG.transform.SetParent(listView, false);
-                checkboxG.gameObject.SetActive(settingsCheckBoxGroup.IsVisible);
+                checkboxG.SetupCheckboxGroup(settingsCheckBoxGroup, tg, listView);
                 break;
             case SettingsType.Button:
                 SettingsButton settingBtn = (SettingsButton)set;
                 GameObject btnP = Instantiate(ButtonPrefab);
                 SettingsElement btn = btnP.GetComponent<SettingsElement>();
-                settingBtn.SettingsElement = btn;
-                btn.SetupButton(settingBtn);
                 if (settingBtn.PredefinedIcon != SettingsButton.ButtonIcon.None)
-                {
                     btn.SetupButtonWithIcon(settingBtn);                   
-                }
                 else
-                {
                     btn.SetupButton(settingBtn);
-                }
-                btn.button.onClick.AddListener(settingBtn.DoAction.Invoke);
                 btn.transform.SetParent(listView, false);
                 btn.gameObject.SetActive(settingBtn.IsVisible);
                 break;
@@ -580,8 +550,7 @@ internal class ModMenuView : MonoBehaviour
                 SettingsResetButton settingRes = (SettingsResetButton)set;
                 GameObject rbtnP = Instantiate(ButtonPrefab);
                 SettingsElement rbtn = rbtnP.GetComponent<SettingsElement>();
-                settingRes.SettingsElement = rbtn;
-                rbtn.SetupButtonWithIcon(settingRes.Name.ToUpper(), Color.white, Color.black, SettingsButton.ButtonIcon.Reset);
+                rbtn.SetupResetButton(settingRes);
                 rbtn.button.onClick.AddListener(delegate
                 {
                     settingRes.ResetSettings();
@@ -601,19 +570,8 @@ internal class ModMenuView : MonoBehaviour
             case SettingsType.SliderInt:
                 SettingsSliderInt settingSliderInt = (SettingsSliderInt)set;
                 GameObject slidrIntP = Instantiate(SliderPrefab);
-                SettingsElement slidrInt = slidrIntP.GetComponent<SettingsElement>();
-                settingSliderInt.SettingsElement = slidrInt;
-                slidrInt.SetupSliderInt(settingSliderInt.Name, settingSliderInt.Value, settingSliderInt.MinValue, settingSliderInt.MaxValue, settingSliderInt.TextValues);
-                slidrInt.slider.onValueChanged.AddListener(delegate
-                {
-                    settingSliderInt.SetValue((int)slidrInt.slider.value);
-                    if (settingSliderInt.TextValues != null)
-                    {
-                        slidrInt.value.text = settingSliderInt.TextValues[settingSliderInt.Value];
-                    }
-                    if (settingSliderInt.DoAction != null)
-                        settingSliderInt.DoAction.Invoke();
-                });
+                SettingsElement slidrInt = slidrIntP.GetComponent<SettingsElement>();              
+                slidrInt.SetupSliderInt(settingSliderInt);
                 slidrInt.transform.SetParent(listView, false);
                 slidrInt.gameObject.SetActive(settingSliderInt.IsVisible);
                 break;
@@ -621,14 +579,7 @@ internal class ModMenuView : MonoBehaviour
                 SettingsSlider settingSlider = (SettingsSlider)set;
                 GameObject slidrP = Instantiate(SliderPrefab);
                 SettingsElement slidr = slidrP.GetComponent<SettingsElement>();
-                settingSlider.SettingsElement = slidr;
-                slidr.SetupSlider(settingSlider.Name, settingSlider.Value, settingSlider.MinValue, settingSlider.MaxValue);
-                slidr.slider.onValueChanged.AddListener(delegate
-                {
-                    settingSlider.SetValue((float)Math.Round(slidr.slider.value, settingSlider.DecimalPoints));
-                    if (settingSlider.DoAction != null)
-                        settingSlider.DoAction.Invoke();
-                });
+                slidr.SetupSlider(settingSlider);
                 slidr.transform.SetParent(listView, false);
                 slidr.gameObject.SetActive(settingSlider.IsVisible);
                 break;
@@ -636,12 +587,7 @@ internal class ModMenuView : MonoBehaviour
                 SettingsTextBox settingTxtBox = (SettingsTextBox)set;
                 GameObject txtP = Instantiate(TextBoxPrefab);
                 SettingsElement txt = txtP.GetComponent<SettingsElement>();
-                settingTxtBox.SettingsElement = txt;
-                txt.SetupTextBox(settingTxtBox.Name, settingTxtBox.Value, settingTxtBox.Placeholder, settingTxtBox.ContentType);
-                txt.textBox.onValueChange.AddListener(delegate
-                {
-                    settingTxtBox.Value = txt.textBox.text;
-                });
+                txt.SetupTextBox(settingTxtBox);
                 txt.transform.SetParent(listView, false);
                 txt.gameObject.SetActive(settingTxtBox.IsVisible);
                 break;
@@ -649,12 +595,7 @@ internal class ModMenuView : MonoBehaviour
                 SettingsTextArea settingTxtArea = (SettingsTextArea)set;
                 GameObject txtAP = Instantiate(TextAreaPrefab);
                 SettingsElement txtA = txtAP.GetComponent<SettingsElement>();
-                settingTxtArea.SettingsElement = txtA;
-                txtA.SetupTextArea(settingTxtArea.Name, settingTxtArea.Value, settingTxtArea.Placeholder);
-                txtA.textBox.onValueChange.AddListener(delegate
-                {
-                    settingTxtArea.Value = txtA.textBox.text;
-                });
+                txtA.SetupTextArea(settingTxtArea);
                 txtA.transform.SetParent(listView, false);
                 txtA.gameObject.SetActive(settingTxtArea.IsVisible);
                 break;
@@ -662,22 +603,7 @@ internal class ModMenuView : MonoBehaviour
                 SettingsDropDownList settingDropDown = (SettingsDropDownList)set;
                 GameObject ddlP = Instantiate(DropDownListPrefab);
                 SettingsElement ddl = ddlP.GetComponent<SettingsElement>();
-                settingDropDown.SettingsElement = ddl;
-                ddl.settingName.text = settingDropDown.Name;
-                ddl.dropDownList.Items = new List<DropDownListItem>();
-                for (int i = 0; i < settingDropDown.ArrayOfItems.Length; i++)
-                {
-                    string s = settingDropDown.ArrayOfItems[i];
-                    DropDownListItem ddli = new DropDownListItem(s, i.ToString());
-                    ddl.dropDownList.Items.Add(ddli);
-                }
-                ddl.dropDownList.SelectedIndex = settingDropDown.Value;
-                ddl.dropDownList.OnSelectionChanged = delegate
-                {
-                    settingDropDown.Value = ddl.dropDownList.SelectedIndex;
-                    if (settingDropDown.DoAction != null)
-                        settingDropDown.DoAction.Invoke();
-                };
+                ddl.SetupDropDown(settingDropDown);
                 ddl.transform.SetParent(listView, false);
                 ddl.gameObject.SetActive(settingDropDown.IsVisible);
                 break;
@@ -685,19 +611,7 @@ internal class ModMenuView : MonoBehaviour
                 SettingsColorPicker settingColorPicker = (SettingsColorPicker)set;
                 GameObject colpp = Instantiate(ColorPickerPrefab);
                 SettingsElement colp = colpp.GetComponent<SettingsElement>();
-                settingColorPicker.SettingsElement = colp;
-                colp.settingName.text = settingColorPicker.Name;
-                colp.colorPicker.CurrentColor = settingColorPicker.GetValue();
-                if (settingColorPicker.ShowAlpha)
-                {
-                    colp.colorPicker.AlphaSlider.SetActive(true);
-                }
-                colp.colorPicker.onValueChanged.AddListener((Color32 col) =>
-                {
-                    settingColorPicker.SetValue(col);
-                    if (settingColorPicker.DoAction != null)
-                        settingColorPicker.DoAction.Invoke();
-                });
+                colp.SetupColorPicker(settingColorPicker);
                 colp.transform.SetParent(listView, false);
                 colp.gameObject.SetActive(settingColorPicker.IsVisible);
                 break;
@@ -705,11 +619,13 @@ internal class ModMenuView : MonoBehaviour
                 SettingsText settingText = (SettingsText)set;
                 GameObject tx = Instantiate(LabelPrefab);
                 SettingsElement label = tx.GetComponent<SettingsElement>();
-                settingText.SettingsElement = label;
-                label.settingName.text = settingText.Name;
-                label.settingName.alignment = settingText.Alignment;
-                tx.transform.SetParent(listView, false);
-                label.gameObject.SetActive(settingText.IsVisible);
+                label.SetupText(settingText, listView);
+                break;
+            case SettingsType.Title:
+                SettingsTitle settingTitle = (SettingsTitle)set;
+                GameObject ttl = Instantiate(TitlePrefab);
+                SettingsElement title = ttl.GetComponent<SettingsElement>();
+                title.SetupTitle(settingTitle, listView);
                 break;
             default:
                 break;
@@ -734,12 +650,13 @@ internal class ModMenuView : MonoBehaviour
         hdr.transform.SetParent(listView, false);
         return header;
     }
-    public SettingsGroup CreateGroup(Transform listView, bool horizontal = false)
+    public SettingsGroup CreateGroup(Transform listView, SettingsGroupLayout sgl)
     {
-        GameObject hdr = GameObject.Instantiate(horizontal ? HorizontalGroupPrefab : VerticalGroupPrefab);
-        SettingsGroup header = hdr.GetComponent<SettingsGroup>();
-        hdr.transform.SetParent(listView, false);
-        return header;
+        GameObject layoutGroup = GameObject.Instantiate(sgl.IsHorizontal ? HorizontalGroupPrefab : VerticalGroupPrefab);
+        SettingsGroup layoutGroupElement = layoutGroup.GetComponent<SettingsGroup>();
+        layoutGroupElement.SetupLaoyoutGroup(sgl);
+        layoutGroup.transform.SetParent(listView, false);
+        return layoutGroupElement;
     }
     public SettingsElement CreateButton(Transform listView)
     {

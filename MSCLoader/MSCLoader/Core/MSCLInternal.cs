@@ -1,4 +1,5 @@
 ﻿#if !Mini 
+using Harmony;
 using Newtonsoft.Json;
 using System;
 using System.Collections.Generic;
@@ -16,8 +17,9 @@ internal class MSCLInternal
     internal static bool AsyncRequestError = false;
     internal static string AsyncRequestResult = string.Empty;
     internal static string PublicKey = string.Empty;
+    internal static HarmonyInstance harmonyDbg;
 
-    internal static List<string> harmonyInstances = new List<string>();
+    internal static List<string> harmonyInstances = [];
 
     internal static void AddHarmonyInstance(string fileName, string instanceID)
     {
@@ -63,6 +65,34 @@ internal class MSCLInternal
         return Encoding.UTF8.GetString(magicbyte);
     }
 
+    internal static string[] ListHarmonyInstancesForFile(string fname)
+    {
+        List<string> instances = [];
+
+        for (int i = 0; i < harmonyInstances.Count; i++)
+        {
+            string[] s = harmonyInstances[i].Split('|');
+            if(s[0] == fname)
+                instances.Add(s[1]);
+        }
+        return [.. instances];
+    }
+
+    internal static string[] ListHarmonyPatches(string harmonyID)
+    {
+        List<string> patches = [];
+        List<System.Reflection.MethodBase> originals = [.. harmonyDbg.GetPatchedMethods()];
+        foreach (System.Reflection.MethodBase original in originals)
+        {
+            Patches info = harmonyDbg.GetPatchInfo(original);
+            foreach (string owner in info.Owners)
+            {
+                if(owner == harmonyID)
+                    patches.Add($"<color=aqua>▸</color><color=#d9ead3>{original.FullDescription()}</color>");
+            }
+        }
+        return [.. patches];
+    }
 
     internal static string MSCLDataRequest(string reqPath, Dictionary<string, string> data, bool encrypted = false)
     {

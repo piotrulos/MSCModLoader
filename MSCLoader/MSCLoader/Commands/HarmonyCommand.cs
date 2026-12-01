@@ -11,6 +11,7 @@ internal class HarmonyCommand : ConsoleCommand
 
     public override void Run(string[] args)
     {
+        MSCLInternal.harmonyDbg ??= HarmonyInstance.Create("MSCLoader.Dbg");
         if (args.Length > 0)
         {
             for (int i = 0; i < MSCLInternal.harmonyInstances.Count; i++)
@@ -19,11 +20,10 @@ internal class HarmonyCommand : ConsoleCommand
                 ModConsole.Print($"<color=aqua>{s[0]}</color> -> <color=lime>{s[1]}</color>");
             }
         }
-        HarmonyInstance harmony = HarmonyInstance.Create("MSCLoader.Dbg");
-        System.Collections.Generic.List<System.Reflection.MethodBase> originals = harmony.GetPatchedMethods().ToList();
+        System.Collections.Generic.List<System.Reflection.MethodBase> originals = [.. MSCLInternal.harmonyDbg.GetPatchedMethods()];
         foreach (System.Reflection.MethodBase original in originals)
         {
-            Patches info = harmony.GetPatchInfo(original);
+            Patches info = MSCLInternal.harmonyDbg.GetPatchInfo(original);
             ModConsole.Print(original.FullDescription());
             foreach (string owner in info.Owners) ModConsole.Print(owner);
         }

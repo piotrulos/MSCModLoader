@@ -1,6 +1,8 @@
-﻿using Ionic.Zip;
+﻿using Harmony;
+using Ionic.Zip;
 using System;
 using System.Collections;
+using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using System.Net;
@@ -33,7 +35,7 @@ internal class MenuElementList : MonoBehaviour
     private bool anim;
 
 #if !Mini
-
+    private List<PopupWindow> popups = [];
     private PopupSetting bugReport;
     public void ModInfoFill()
     {
@@ -60,36 +62,8 @@ internal class MenuElementList : MonoBehaviour
         if (mod.warnings.HasWarnings)
         {
             WarningBtn.gameObject.SetActive(true);
-            //TODO
+            StartCoroutine(ImportantWarnings());
         }
-        if (mod.isEA)
-        {
-            WarningText.gameObject.SetActive(true);
-            WarningBtn.gameObject.SetActive(true);
-            WarningText.text = "<color=aqua>Early Access Mod</color>";
-            WarningInfo.text = $"This mod is a <color=aqua>Early Access Mod</color>. There may be bugs. {Environment.NewLine}Please respect any rules given by mod author, breaking them may result in blacklisting from ANY future Early Access mods.";
-        }
-#if MWC
-        if (mod.isIncompatible)
-        {
-            WarningText.gameObject.SetActive(true);
-            WarningBtn.gameObject.SetActive(true);
-            BugReportBtn.gameObject.SetActive(false);
-            WarningText.text = "<color=lightblue>My Summer Car Mod</color>";
-            WarningInfo.text = $"This mod wasn't designed for My Winter Car, and may not work as intended. {Environment.NewLine}Check if there updated version (or remake) available for My Winter Car.";
-
-        }
-#endif
-#if MSC
-        if (mod.proSettings || (mod.AdditionalReferences != null && mod.AdditionalReferences.Contains("MSCLoader.Features")))
-        {
-            WarningText.gameObject.SetActive(true);
-            WarningBtn.gameObject.SetActive(true);
-            BugReportBtn.gameObject.SetActive(false);
-            WarningText.text = "<color=lightblue>Compatibility Mode (Pro)</color>";
-            WarningInfo.text = $"This mod runs in <color=lightblue>compatibility mode</color>. Some features might not work as intended. {Environment.NewLine}Check if there is new version (or remake) available.";
-        }
-#endif
 
         Author.text = $"by <color=orange><b>{mod.Author}</b></color> (<color=aqua>{mod.Version}</color>)";
         if (string.IsNullOrEmpty(mod.Description))
@@ -179,28 +153,78 @@ internal class MenuElementList : MonoBehaviour
 #if !Mini
         if (mod == null || !mod.warnings.HasWarnings) return;
         PopupWindow warningsWindow = ModUI.CreatePopupWindow("Mod Warnings");
-        if (mod.warnings.GetWarning(ModWarnings.WarningType.NativeAssemblies))
+        warningsWindow.CreateGroup().SetChildElementSpacing(0);
+        if (mod.warnings.GetWarning(ModWarnings.WarningType.Incompatible))
         {
-            warningsWindow.AddText("Native Assemblies");
-            warningsWindow.AddText(string.Join(",", mod.warnings.nativeAssemblies));
-        }
-        if (mod.warnings.GetWarning(ModWarnings.WarningType.IsObfuscated))
-        {
-            warningsWindow.AddText("Is Obfuscated");
-        }
-        if (mod.warnings.GetWarning(ModWarnings.WarningType.NoValidEntryPoint))
-        {
-            warningsWindow.AddText("No Valid Entry Point");
-        }
-        if (mod.warnings.GetWarning(ModWarnings.WarningType.HarmonyUsage))
-        {
-            warningsWindow.AddText("Harmony Usage");
+            warningsWindow.AddTitle(" <color=yellow>Incompatible Mod</color>", TextAlignment.Left);
+            warningsWindow.AddHorizontalLine();
+            warningsWindow.AddText($"This mod wasn't designed for My Winter Car, and may not work as intended. {Environment.NewLine}Check if there updated version (or remake) available for My Winter Car.");
         }
         if (mod.warnings.GetWarning(ModWarnings.WarningType.IsEarlyAccess))
         {
-            warningsWindow.AddText("Is Early Access");
+            warningsWindow.AddTitle(" <color=yellow>Early Access Mod</color>", TextAlignment.Left);
+            warningsWindow.AddHorizontalLine();
+            warningsWindow.AddText($"This mod is a <color=aqua>Early Access Mod</color>. There may be bugs. {Environment.NewLine}Please respect any rules given by mod author, breaking them may result in blacklisting from ANY future Early Access mods.");
         }
+        if (mod.warnings.GetWarning(ModWarnings.WarningType.ProCompLayer))
+        {
+            warningsWindow.AddTitle(" <color=yellow>Compaitibility mode with Mod Loader Pro</color>", TextAlignment.Left);
+            warningsWindow.AddHorizontalLine();
+            warningsWindow.AddText($"This mod runs in <color=lightblue>compatibility mode</color>. Some features might not work as intended. {Environment.NewLine}Check if there is new version (or remake) available.");
+        }
+        if (mod.warnings.GetWarning(ModWarnings.WarningType.NativeAssemblies))
+        {
+            warningsWindow.AddTitle(" <color=yellow>Native Assemblies</color>", TextAlignment.Left);
+            warningsWindow.AddHorizontalLine();
+            warningsWindow.CreateGroup().SetChildElementSpacingAndPadding(0, new(2, 2, 2, 2));
+            warningsWindow.AddText("This mod references native dll files or native windows API, caution should be taken when using mods with external native library calls.");
+            warningsWindow.AddText("List of native .dll files used by this mod:");
+            warningsWindow.AddText($"<color=yellow>{string.Join(",", mod.warnings.nativeAssemblies)}</color>");
+            warningsWindow.EndGroup();
+        }
+
+        if (mod.warnings.GetWarning(ModWarnings.WarningType.IsObfuscated))
+        {            
+            warningsWindow.AddTitle(" <color=yellow>Obfuscated Mod</color>", TextAlignment.Left);
+            warningsWindow.AddHorizontalLine();
+            warningsWindow.AddText("This mod code is obfuscated, caution should be taken when using this mod. Obfuscated mods are harder to verify if they contain malicious code.");
+        }
+        if (mod.warnings.GetWarning(ModWarnings.WarningType.NoValidEntryPoint))
+        {
+            warningsWindow.AddTitle(" <color=yellow>No Valid Entry Point</color>", TextAlignment.Left);
+            warningsWindow.AddHorizontalLine();
+        }
+        if (mod.warnings.GetWarning(ModWarnings.WarningType.HarmonyUsage))
+        {
+            warningsWindow.AddTitle(" <color=yellow>Harmony Usage</color>", TextAlignment.Left);
+            warningsWindow.AddHorizontalLine();
+            warningsWindow.AddText("This mod uses harmony patches, in majority of cases it's not needed, because patching FSM is not recommended due to FSM structure. To edit FSMs mods should use PlayMaker Extensions (exception is optimization mods)");
+            warningsWindow.AddButton("View active patches made by this mod", delegate
+            {
+                MSCLInternal.harmonyDbg ??= HarmonyInstance.Create("MSCLoader.Dbg");
+                StringBuilder sb = new();
+
+                if (ModLoader.currentScene != CurrentScene.Game) sb.AppendLine("<color=yellow>[More patches may show when loaded into game]</color>");
+                string[] instances = MSCLInternal.ListHarmonyInstancesForFile(Path.GetFileName(mod.fileName));
+                sb.AppendLine($"Instance(s): <color=aqua>{string.Join(",",instances)}</color>");
+                sb.AppendLine($"{Environment.NewLine}List of Patches:");
+                if (instances.Length > 0)
+                {
+                    for (int i = 0; i < instances.Length; i++)
+                    {
+                        sb.AppendLine($"<size=13>{string.Join($"{Environment.NewLine}",MSCLInternal.ListHarmonyPatches(instances[i]))}</size>");
+                    }
+                }
+                else
+                {
+                    sb.AppendLine("<i><color=#d9ead3>(nothing found)</color></i>");
+                }
+                ModUI.ShowCustomMessage(sb.ToString(), $"{mod.ID} - Harmony Patches", null, null, true, TextAlignment.Left, 15);
+            });
+        }
+        warningsWindow.EndGroup();
         warningsWindow.ShowPopup();
+        popups.Add(warningsWindow);
 #endif
     }
     public void ShowModDisclosuresWindow()
@@ -212,6 +236,55 @@ internal class MenuElementList : MonoBehaviour
 
     }
 #if !Mini
+    IEnumerator ImportantWarnings()
+    {
+        bool hasImportantWanings = false;
+        while (true)
+        {
+            if (mod.warnings.GetWarning(ModWarnings.WarningType.IsEarlyAccess))
+            {
+                hasImportantWanings = true;
+                WarningText.gameObject.SetActive(true);
+                WarningText.text = "<color=aqua>Early Access Mod</color>";
+                yield return new WaitForSeconds(3);
+            }
+#if MSC
+            if (mod.warnings.GetWarning(ModWarnings.WarningType.ProCompLayer) || (mod.AdditionalReferences != null && mod.AdditionalReferences.Contains("MSCLoader.Features")))
+            {
+                hasImportantWanings = true;
+                WarningText.gameObject.SetActive(true);
+                WarningText.text = "<color=lightblue>Compatibility Mode (Pro)</color>";
+                yield return new WaitForSeconds(3);
+            }
+#endif
+#if MWC
+            if (mod.warnings.GetWarning(ModWarnings.WarningType.Incompatible))
+            {
+                hasImportantWanings = true;
+                WarningText.gameObject.SetActive(true);
+                WarningText.text = "<color=lightblue>My Summer Car Mod</color>";
+                yield return new WaitForSeconds(3);
+            }
+#endif
+            if (mod.warnings.GetWarning(ModWarnings.WarningType.IsObfuscated))
+            {
+                hasImportantWanings = true;
+                WarningText.gameObject.SetActive(true);
+                WarningText.text = "!Obfuscated File!";
+                yield return new WaitForSeconds(3);
+            }
+            if (mod.warnings.GetWarning(ModWarnings.WarningType.NativeAssemblies))
+            {
+                hasImportantWanings = true;
+                WarningText.gameObject.SetActive(true);
+                WarningText.text = "Native calls";
+                yield return new WaitForSeconds(2);
+            }
+            if (!hasImportantWanings) 
+                break;
+        }
+        yield return null;
+    }
     public void ModButtonsPrep(UniversalView uv)
     {
 
@@ -254,9 +327,33 @@ internal class MenuElementList : MonoBehaviour
         BugReportBtn.gameObject.SetActive(false);
         WarningText.gameObject.SetActive(true);
         WarningText.text = "Failed to load";
+        icon.texture = invalidModIcon;
         Author.text = string.Empty;
-        Description.text = $"Failed to load this mod{Environment.NewLine}Error: <color=yellow>{mod.ErrorMessage}</color>";
-        WarningInfo.text = $"<color=orange>This Mod failed to load.</color>{Environment.NewLine}Error: <color=yellow>{mod.ErrorMessage}</color>";
+        Description.text = $"Failed to load this mod{Environment.NewLine}Click Warning icon for more information";
+        WarningBtn.onClick.RemoveAllListeners();
+        WarningBtn.onClick.AddListener(() =>
+        {
+            PopupWindow failedLoadWindow = ModUI.CreatePopupWindow("Failed to load");
+            failedLoadWindow.CreateGroup().SetChildElementSpacing(0);
+            failedLoadWindow.AddTitle(" <color=yellow>This file failed to load</color>", TextAlignment.Left);
+            failedLoadWindow.AddHorizontalLine();
+            failedLoadWindow.AddText($"Failed to load this file{Environment.NewLine}Error: <color=yellow>{mod.ErrorMessage}</color>{Environment.NewLine}");
+            if (mod.IsManaged)
+            {
+                if(!string.IsNullOrEmpty(mod.AsmGuid))
+                    failedLoadWindow.AddText($"Guid: <color=yellow>{mod.AsmGuid}</color>");
+                if (mod.AdditionalRefs.Count > 0)
+                    failedLoadWindow.AddText($"Additional references: <color=aqua>{string.Join(", ", [.. mod.AdditionalRefs])}</color>");
+            }
+            else
+            {
+                failedLoadWindow.AddText($"<color=aqua>!!! This doesn't look like a valid mod file. !!!</color>");
+            }
+            failedLoadWindow.EndGroup();
+            failedLoadWindow.ShowPopup();
+            popups.Add(failedLoadWindow);
+        });
+  /*    WarningInfo.text = $"<color=orange>This Mod failed to load.</color>{Environment.NewLine}Error: <color=yellow>{mod.ErrorMessage}</color>";
         if (mod.IsManaged)
         {
             QuickInfo.text = $"<color=orange>This mod failed to load.</color>{Environment.NewLine}Guid: <color=yellow>{mod.AsmGuid}</color>";
@@ -265,9 +362,9 @@ internal class MenuElementList : MonoBehaviour
         }
         else
             QuickInfo.text = $"<color=orange>This doesn't look like a valid mod file.</color>";
-        icon.texture = invalidModIcon;
+
         DisableMod.gameObject.SetActive(false);
-        MoreInfoBtn.gameObject.SetActive(false);
+        MoreInfoBtn.gameObject.SetActive(false);*/
     }
     public void ReferenceInfoFill(References rf)
     {
@@ -437,7 +534,7 @@ internal class MenuElementList : MonoBehaviour
         foreach (Mod m in ModLoader.Instance.actualModList)
         {
 #if MSC
-            sb.AppendLine($"{(mod.ID == m.ID ? "===>" : "")} [ID: {m.ID}] - {m.Name} v{m.Version} {(m.isDisabled ? "(Disabled)" : "")} {((m.proSettings || (m.AdditionalReferences != null && m.AdditionalReferences.Contains("MSCLoader.Features"))) ? "(Compatiblity Pro)" : "")} {((m.Description != null && m.Description.Contains(MSCLInternal.ProLoaderMagic())) ? "*" : "")} {(ModLoader.HasUpdateModList.Contains(m) ? "(Update Pending)" : "")}");
+            sb.AppendLine($"{(mod.ID == m.ID ? "===>" : "")} [ID: {m.ID}] - {m.Name} v{m.Version} {(m.isDisabled ? "(Disabled)" : "")} {((m.warnings.IsPro || (m.AdditionalReferences != null && m.AdditionalReferences.Contains("MSCLoader.Features"))) ? "(Compatiblity Pro)" : "")} {((m.Description != null && m.Description.Contains(MSCLInternal.ProLoaderMagic())) ? "*" : "")} {(ModLoader.HasUpdateModList.Contains(m) ? "(Update Pending)" : "")}");
 #elif MWC
             sb.AppendLine($"{(mod.ID == m.ID ? "===>" : "")} [ID: {m.ID}] - {m.Name} v{m.Version} {(m.isDisabled ? "(Disabled)" : "")} {((m.Description != null && m.Description.Contains(MSCLInternal.ProLoaderMagic())) ? "*" : "")} {(ModLoader.HasUpdateModList.Contains(m) ? "(Update Pending)" : "")}");
 #endif
@@ -799,5 +896,13 @@ internal class MenuElementList : MonoBehaviour
 
         }
         anim = false;
+    }
+
+    void OnDestroy()
+    {
+        for (int i = 0; i < popups.Count; i++)
+        {
+            popups[i].ClosePopup();
+        }
     }
 }

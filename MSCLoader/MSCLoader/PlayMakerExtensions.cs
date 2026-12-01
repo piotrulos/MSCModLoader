@@ -43,6 +43,29 @@ public static class MSCExtensions
     /// </summary>
     /// <param name="transform">Transform part of GameObject to make pickable</param>
     public static void MakePickable(this Transform transform) => LoadAssets.MakeGameObjectPickable(transform.gameObject);
+   
+    //Backported ColorUtility from unity 5.2 as easy to use extension.
+    /// <summary>Returns the color as a hexadecimal string in the format "RRGGBB".
+    /// </summary>
+    /// <param name="color">The color to be converted.</param>
+    /// <returns> Hexadecimal string representing the color.
+    /// </returns>
+    public static string ToHexRGB(this Color color)
+    {
+        Color32 color2 = new((byte)Mathf.Clamp(Mathf.RoundToInt(color.r * 255f), 0, 255), (byte)Mathf.Clamp(Mathf.RoundToInt(color.g * 255f), 0, 255), (byte)Mathf.Clamp(Mathf.RoundToInt(color.b * 255f), 0, 255), 1);
+        return $"{color2.r:X2}{color2.g:X2}{color2.b:X2}";
+    }
+
+    /// <summary>Returns the color as a hexadecimal string in the format "RRGGBBAA".
+    /// </summary>
+    /// <param name="color">The color to be converted.</param>
+    /// <returns>Hexadecimal string representing the color.
+    /// </returns>
+    public static string ToHexRGBA(this Color color)
+    {
+        Color32 color2 = new((byte)Mathf.Clamp(Mathf.RoundToInt(color.r * 255f), 0, 255), (byte)Mathf.Clamp(Mathf.RoundToInt(color.g * 255f), 0, 255), (byte)Mathf.Clamp(Mathf.RoundToInt(color.b * 255f), 0, 255), (byte)Mathf.Clamp(Mathf.RoundToInt(color.a * 255f), 0, 255));
+        return $"{color2.r:X2}{color2.g:X2}{color2.b:X2}{color2.a:X2}";
+    }
 }
 
 /// <summary>

@@ -152,9 +152,8 @@ public class ModConsole : Mod
     public static void Print(string str)
     {
         string assemblyName = System.Reflection.Assembly.GetCallingAssembly().GetName().Name;
-        if (console != null)
-            console.controller.AppendLogLine(str);
-        Console.WriteLine($"{assemblyName}: {Regex.Replace(str, "<.*?>", string.Empty)}");
+        console?.controller.AppendLogLine(str);
+        Console.WriteLine($"[{assemblyName}]: {Regex.Replace(str, "<.*?>", string.Empty)}");
     }
     /// <summary>
     /// Prints anything to console.
@@ -171,7 +170,7 @@ public class ModConsole : Mod
     /// <param name="str">Text to print to error log.</param>
     public static void Error(string str)
     {
-        string assemblyName = $"{System.Reflection.Assembly.GetCallingAssembly().GetName().Name} ";
+        string assemblyName = $"[{System.Reflection.Assembly.GetCallingAssembly().GetName().Name}] ";
         if (assemblyName.StartsWith("MSCLoader")) assemblyName = "";
         if (console != null)
         {
@@ -185,9 +184,9 @@ public class ModConsole : Mod
     /// Print an warning to the console.
     /// </summary>
     /// <param name="str">Text to print to error log.</param>
-    public static void Warning(string str)
+    public static void Warning(string str) 
     {
-        string assemblyName = $"{System.Reflection.Assembly.GetCallingAssembly().GetName().Name} ";
+        string assemblyName = $"[{System.Reflection.Assembly.GetCallingAssembly().GetName().Name}] ";
         if (assemblyName.StartsWith("MSCLoader")) assemblyName = "";
         if (console != null)
         {
@@ -198,7 +197,7 @@ public class ModConsole : Mod
     }
 
     //compatibility layer with pro
-
+    
     /// <summary>
     /// Same as ModConsole.Print(string);
     /// </summary>

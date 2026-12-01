@@ -58,6 +58,29 @@ public class MsgBoxBtn
 /// </summary>
 public class ModUI
 {
+#if MSC
+    /// <summary>
+    /// Default Background Color for UI elements
+    /// </summary>
+    public static Color DefaultBackgroundColor => new Color32(95, 34, 18, 255);
+    
+    /// <summary>
+    /// Default Text Color for UI Elements
+    /// </summary>
+    public static Color DefaultTextColor => new Color32(236, 229, 2, 255);
+#elif MWC
+
+    /// <summary>
+    /// Default Background Color for UI elements
+    /// </summary>
+    public static Color DefaultBackgroundColor => new Color32(18, 76, 101, 255);
+    
+    /// <summary>
+    /// Default Text Color for UI Elements
+    /// </summary>
+    public static Color DefaultTextColor => new Color32(0, 234, 255, 255);
+#endif
+
     internal static MessageBoxesCanvas messageBoxCv;
     internal static PopupController popupSettingController;
     internal static GameObject canvasPrefab;
@@ -203,13 +226,27 @@ public class ModUI
     {
         SpawnMessageBox(message, title, buttons, buttons2, false);
     }
-    internal static void SpawnMessageBox(string message, string title, MsgBoxBtn[] buttons, MsgBoxBtn[] buttons2, bool scrollable, TextAlignment textAlignment = TextAlignment.Center)
+
+    /// <summary>
+    /// Show Custom message, you can create MessageBox with custom buttons using CreateMessageBoxBtn() first
+    /// </summary>
+    /// <param name="message">>Message content</param>
+    /// <param name="title">Title of message</param>
+    /// <param name="scrollable">Force scrollable version</param>
+    /// <param name="textAlignment">Text Alignment</param>
+    /// <param name="fontSize">Content font size (default 16)</param>
+    /// <param name="buttons">Buttons created using CreateMessageBoxBtn()</param>
+    /// <param name="buttons2">A place to add "second row" of buttons.</param>
+    public static void ShowCustomMessage(string message, string title, MsgBoxBtn[] buttons, MsgBoxBtn[] buttons2, bool scrollable, TextAlignment textAlignment = TextAlignment.Center, int fontSize = 16)
+    {
+        SpawnMessageBox(message, title, buttons, buttons2, scrollable, fontSize,textAlignment);
+    }
+    internal static void SpawnMessageBox(string message, string title, MsgBoxBtn[] buttons, MsgBoxBtn[] buttons2, bool scrollable, int fontSize = 16, TextAlignment textAlignment = TextAlignment.Center)
     {
         bool isBeggingAdPopup = false;
         if (buttons == null || buttons.Length == 0)
         {
-            ModConsole.Error("<b>ShowCustomMessage()</b> - MessageBox requires at least one button.");
-            return;
+            buttons = [CreateMessageBoxBtn("OK")];
         }
         if (message.ToLower().Contains("patreon") || message.ToLower().Contains("ko-fi") || message.ToLower().Contains("paypal") || message.ToLower().Contains("donate") || message.ToLower().Contains("donating") || message.ToLower().Contains("donation") || message.ToLower().Contains("sponsoring") || message.ToLower().Contains("discord"))
         {
@@ -230,6 +267,7 @@ public class ModUI
         mbh.messageBoxTitle.text = title.ToUpper();
         mbh.messageBoxContent.text = message;
         mbh.messageBoxContent.alignment = (TextAnchor)(textAlignment + 3);
+        mbh.messageBoxContent.fontSize = fontSize;
         for (int i = 0; i < buttons.Length; i++)
         {
             if (buttons[i].IfClicked != null)
@@ -296,14 +334,14 @@ public class ModUI
             mbh.convertToScrollable = delegate
             {
                 GameObject.Destroy(mb);
-                SpawnMessageBox(message, title, buttons, buttons2, true, textAlignment);
+                SpawnMessageBox(message, title, buttons, buttons2, true, fontSize, textAlignment);
             };
         }
     }
 
     internal static void ShowChangelogWindow(string content)
     {
-        SpawnMessageBox(content, "<color=aqua>Changelog</color>", [CreateMessageBoxBtn("CLOSE", null, Color.black, Color.yellow)], null, true, TextAlignment.Left);
+        SpawnMessageBox(content, "<color=aqua>Changelog</color>", [CreateMessageBoxBtn("CLOSE", null, Color.black, Color.yellow)], null, true, textAlignment: TextAlignment.Left);
     }
     /// <summary>
     /// Create Popup Setting Window
@@ -404,7 +442,34 @@ public class PopupElements
     /// <returns>SettingsGroupLayout</returns>
     public SettingsGroupLayout CreateGroup(bool isHorizontal = false, bool visibleByDefault = true)
     {
-        SettingsGroupLayout s = new SettingsGroupLayout(isHorizontal, visibleByDefault);
+        SettingsGroupLayout s = new(isHorizontal, visibleByDefault);
+        settingElements.Add(s);
+        return s;
+    }
+
+    /// <summary>
+    /// Create Settings Group, you can group settings to easily toggle visibility of multiple elements or create horizontal layout group.
+    /// </summary>
+    /// <param name="isHorizontal">Create Horizontal Layout Group (default=false)</param>
+    /// <param name="stretchElements">Stretch child elements (like buttons) horizontally</param>
+    /// <param name="elementAlignment">Alligment of child elements (when stretching is disabled)</param>
+    /// <param name="visibleByDefault">Visible by default (default=true)</param>
+    /// <returns>SettingsGroupLayout</returns>
+    public SettingsGroupLayout CreateGroup(bool isHorizontal, bool stretchElements, TextAlignment elementAlignment, bool visibleByDefault = true) => CreateGroup(isHorizontal, stretchElements, elementAlignment, 5f, new RectOffset(0, 0, 0, 0), visibleByDefault);
+
+    /// <summary>
+    /// Create Settings Group, you can group settings to easily toggle visibility of multiple elements or create horizontal layout group.
+    /// </summary>
+    /// <param name="isHorizontal">Create Horizontal Layout Group (default=false)</param>
+    /// <param name="stretchElements">Stretch child elements (like buttons) horizontally</param>
+    /// <param name="elementAlignment">Alligment of child elements (when stretching is disabled)</param>
+    /// <param name="elementSpacing">Spacing between child elements (default 5f)</param>
+    /// <param name="elementPadding">Padding of child elements (default 0,0,0,0)</param>
+    /// <param name="visibleByDefault">Visible by default (default=true)</param>
+    /// <returns>SettingsGroupLayout</returns>
+    public SettingsGroupLayout CreateGroup(bool isHorizontal, bool stretchElements, TextAlignment elementAlignment, float elementSpacing, RectOffset elementPadding,  bool visibleByDefault = true)
+    {
+        SettingsGroupLayout s = new(isHorizontal, visibleByDefault, stretchElements, elementAlignment, elementSpacing, elementPadding);
         settingElements.Add(s);
         return s;
     }
@@ -414,8 +479,39 @@ public class PopupElements
     /// </summary>
     public void EndGroup()
     {
-        ModSetting s = new ModSetting(SettingsType.LayoutGroupEnd, true);
+        ModSetting s = new(SettingsType.LayoutGroupEnd, true);
         settingElements.Add(s);
+    }
+    /// <summary>
+    /// Add Title (doesn't return anything on confirm)
+    /// Title displays in uppercase font with outline by default
+    /// </summary>
+    /// <param name="text">Title text</param>
+    /// <param name="visibleByDefault">Should this setting be visible by default</param>
+    /// <returns>SettingsTitle</returns>
+    public SettingsTitle AddTitle(string text, bool visibleByDefault = true) => AddTitle(text,TextAlignment.Center, visibleByDefault);
+
+    /// <summary>
+    /// Add Title (doesn't return anything on confirm)
+    /// Title displays in uppercase font with outline by default
+    /// </summary>
+    /// <param name="text">Title text</param>
+    /// <param name="textAlignment">Text alignment (Left, Center, Right)</param>
+    /// <param name="visibleByDefault">Should this setting be visible by default</param>
+    /// <returns>SettingsTitle</returns>
+    public SettingsTitle AddTitle(string text, TextAlignment textAlignment, bool visibleByDefault = true)
+    {
+        SettingsTitle s = new(text, textAlignment, visibleByDefault);
+        settingElements.Add(s);
+        return s;
+    }
+
+    public void AddHorizontalLine()
+    {
+        SettingsGroupLayout f = CreateGroup();
+        f.SetChildElementPadding(new RectOffset(0, 0, 0, 1));
+        f.SetBackgroundColor(Color.white);
+        EndGroup();       
     }
 
     /// <summary>
@@ -664,14 +760,12 @@ public class PopupWindow : PopupElements
     public void ShowPopup() => popupWindow = ModUI.popupSettingController.CreatePopupWindow(this);
 
     /// <summary>
-    /// Close popup manually if you used dontCloseOnConfirm
+    /// Close popup manually
     /// </summary>
     public void ClosePopup() 
     {
         if(popupWindow != null)
             GameObject.Destroy(popupWindow);
-        else
-            ModConsole.Error("ClosePopup() Popup window not found");
     }
 }
 #endif
