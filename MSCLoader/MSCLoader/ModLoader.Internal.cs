@@ -78,13 +78,13 @@ public partial class ModLoader
     internal Animation menuInfoAnim;
     internal GUISkin guiskin;
 
-    internal static readonly string serverURL = "http://my-summer-car.ovh"; //Main url
+   // internal static readonly string serverURL = "http://my-summer-car.ovh"; //Main url
 #if MSC
     internal static readonly string metadataURL = "man_v3/";
 #elif MWC
     internal static readonly string metadataURL = "mwc_man/";
 #endif
-    // internal static readonly string serverURL = "http://localhost/msc2"; //localhost for testing only
+     internal static readonly string serverURL = "http://localhost/msc2"; //localhost for testing only
 
     internal static bool IsModsLoading = false;
     internal static bool allModsLoaded = false;

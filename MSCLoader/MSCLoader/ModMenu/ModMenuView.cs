@@ -491,7 +491,7 @@ internal class ModMenuView : MonoBehaviour
     private Transform SettingsHeader(ModSetting set, Transform listView)
     {
         SettingsHeader setting = (SettingsHeader)set;
-        SettingsGroup header = CreateHeader(listView.transform, setting.Name, setting.TextColor);
+        SettingsGroup header = CreateHeader(listView.transform, setting.SettingName, setting.TextColor);
         header.HeaderBackground.color = setting.BackgroundColor;
         setting.HeaderElement = header;
         if (setting.CollapsedByDefault) header.SetHeaderNoAnim(false);
@@ -626,6 +626,10 @@ internal class ModMenuView : MonoBehaviour
                 GameObject ttl = Instantiate(TitlePrefab);
                 SettingsElement title = ttl.GetComponent<SettingsElement>();
                 title.SetupTitle(settingTitle, listView);
+                break;
+            case SettingsType.HStretcher:
+                GameObject st = Instantiate(HStretcherPrefab);
+                st.transform.SetParent(listView, false);
                 break;
             default:
                 break;

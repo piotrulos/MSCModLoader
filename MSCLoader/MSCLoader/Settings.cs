@@ -1,6 +1,7 @@
 ﻿#if !Mini
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using UnityEngine.UI;
 
 namespace MSCLoader;
@@ -32,7 +33,8 @@ internal enum SettingsType
     ColorPicker,
     HeaderGroup,
     LayoutGroup,
-    LayoutGroupEnd
+    LayoutGroupEnd,
+    HStretcher
 }
 
 /// <summary>
@@ -266,7 +268,7 @@ public partial class Settings
             ModConsole.Error($"[<b>{settingsMod}</b>] AddButton() error: unknown Mod instance, settings must be created inside your ModSettings function");
             return null;
         }
-        SettingsButton s = new SettingsButton(name, onClick, btnColor, buttonTextColor, visibleByDefault, predefinedIcon, customIcon);
+        SettingsButton s = new SettingsButton(name, onClick, btnColor, buttonTextColor, visibleByDefault, predefinedIcon, customIcon);       
         settingsMod.modSettingsList.Add(s);
         return s;
     }
@@ -287,7 +289,12 @@ public partial class Settings
             ModConsole.Error($"[<b>{settingsMod}</b>] AddCheckBox() error: unknown Mod instance, settings must be created inside your ModSettings function");
             return null;
         }
+        if (settingsMod.modSettingsList.Where(x => x.ID == settingID).FirstOrDefault() != null)
+        {
+            ModConsole.Error($"[<b>{settingsMod}</b>] AddCheckBox() error: Setting with settingID: <b>{settingID}</b> already exist. Settings will NOT save correctly.");
+        }
         SettingsCheckBox s = new SettingsCheckBox(settingID, name, value, onValueChanged, visibleByDefault);
+
         settingsMod.modSettingsList.Add(s);
         return s;
     }
@@ -309,6 +316,10 @@ public partial class Settings
         {
             ModConsole.Error($"[<b>{settingsMod}</b>] AddCheckBoxGroup() error: unknown Mod instance, settings must be created inside your ModSettings function");
             return null;
+        }
+        if (settingsMod.modSettingsList.Where(x => x.ID == settingID).FirstOrDefault() != null)
+        {
+            ModConsole.Error($"[<b>{settingsMod}</b>] AddCheckBoxGroup() error: Setting with settingID: <b>{settingID}</b> already exist. Settings will NOT save correctly.");
         }
         SettingsCheckBoxGroup s = new SettingsCheckBoxGroup(settingID, name, value, group, onValueChanged, visibleByDefault);
         settingsMod.modSettingsList.Add(s);
@@ -338,6 +349,10 @@ public partial class Settings
         {
             ModConsole.Error($"[<b>{settingsMod}</b>] AddSlider() error: textValues array is smaller than slider range (min to max).");
         }
+        if (settingsMod.modSettingsList.Where(x => x.ID == settingID).FirstOrDefault() != null)
+        {
+            ModConsole.Error($"[<b>{settingsMod}</b>] AddSlider() error: Setting with settingID: <b>{settingID}</b> already exist. Settings will NOT save correctly.");
+        }
         SettingsSliderInt s = new SettingsSliderInt(settingID, name, value, minValue, maxValue, onValueChanged, textValues, visibleByDefault);
         settingsMod.modSettingsList.Add(s);
         return s;
@@ -366,6 +381,10 @@ public partial class Settings
         {
             ModConsole.Error($"[<b>{settingsMod}</b>] AddSlider() error: decimalPoints cannot be negative (defaulting to 2)");
             decimalPoints = 2;
+        }
+        if (settingsMod.modSettingsList.Where(x => x.ID == settingID).FirstOrDefault() != null)
+        {
+            ModConsole.Error($"[<b>{settingsMod}</b>] AddSlider() error: Setting with settingID: <b>{settingID}</b> already exist. Settings will NOT save correctly.");
         }
         SettingsSlider s = new SettingsSlider(settingID, name, value, minValue, maxValue, onValueChanged, decimalPoints, visibleByDefault);
         settingsMod.modSettingsList.Add(s);
@@ -400,7 +419,11 @@ public partial class Settings
             ModConsole.Error($"[<b>{settingsMod}</b>] AddTextBox() error: unknown Mod instance, settings must be created inside your ModSettings function");
             return null;
         }
-        SettingsTextBox s = new SettingsTextBox(settingID, name, value, placeholderText, contentType, visibleByDefault);
+        if (settingsMod.modSettingsList.Where(x => x.ID == settingID).FirstOrDefault() != null)
+        {
+            ModConsole.Error($"[<b>{settingsMod}</b>] AddTextBox() error: Setting with settingID: <b>{settingID}</b> already exist. Settings will NOT save correctly.");
+        }
+        SettingsTextBox s = new SettingsTextBox(settingID, name, value ?? string.Empty, placeholderText, contentType, visibleByDefault);
         settingsMod.modSettingsList.Add(s);
         return s;
     }
@@ -421,6 +444,10 @@ public partial class Settings
         {
             ModConsole.Error($"[<b>{settingsMod}</b>] AddDropDownList() error: unknown Mod instance, settings must be created inside your ModSettings function");
             return null;
+        }
+        if (settingsMod.modSettingsList.Where(x => x.ID == settingID).FirstOrDefault() != null)
+        {
+            ModConsole.Error($"[<b>{settingsMod}</b>] AddDropDownList() error: Setting with settingID: <b>{settingID}</b> already exist. Settings will NOT save correctly.");
         }
         SettingsDropDownList s = new SettingsDropDownList(settingID, name, arrayOfItems, defaultSelected, OnSelectionChanged, visibleByDefault);
         settingsMod.modSettingsList.Add(s);
@@ -474,7 +501,10 @@ public partial class Settings
             ModConsole.Error($"[<b>{settingsMod}</b>] AddColorPicker() error: unknown Mod instance, settings must be created inside your ModSettings function");
             return null;
         }
-
+        if (settingsMod.modSettingsList.Where(x => x.ID == settingID).FirstOrDefault() != null)
+        {
+            ModConsole.Error($"[<b>{settingsMod}</b>] AddColorPicker() error: Setting with settingID: <b>{settingID}</b> already exist. Settings will NOT save correctly.");
+        }
         SettingsColorPicker s = new SettingsColorPicker(settingID, name, defaultColor, showAlphaSlider, OnColorChanged, visibleByDefault);
         settingsMod.modSettingsList.Add(s);
         return s;

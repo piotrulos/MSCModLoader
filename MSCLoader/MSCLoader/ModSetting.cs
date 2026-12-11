@@ -9,8 +9,10 @@ namespace MSCLoader;
 /// </summary>
 public class ModSetting
 {
-    internal string ID = "none";
-    internal string Name;
+    //STOP! DO NOT edit any internal variables using reflection, follow official documentations, each element have way to be chanced with public functions/properties available in settings types that inherits this class. Stop whatever you doing and search for "MSCLoader documentation"
+    private readonly string _ = "STOP! DO NOT edit any internal variables using reflection, follow official documentations, each element have way to be chanced with public functions/properties available in settings types that inherits this class. Stop whatever you doing and search for 'MSCLoader documentation' ";
+    internal string ID;
+    internal string SettingName;
     internal Action DoAction;
     internal SettingsType SettingType;
     internal bool IsVisible = true;
@@ -29,7 +31,7 @@ public class ModSetting
     internal ModSetting(string id, string name, Action doAction, SettingsType type, bool visibleByDefault)
     {
         ID = id;
-        Name = name;
+        SettingName = name;
         DoAction = doAction;
         SettingType = type;
         DefaultVisibility = visibleByDefault;
@@ -38,11 +40,11 @@ public class ModSetting
 
     internal void UpdateName(string name)
     {
-        Name = name;
+        SettingName = name;
         if (SettingsElement == null) return;
         if (SettingsElement.settingName != null)
         {
-            SettingsElement.settingName.text = Name;
+            SettingsElement.settingName.text = SettingName;
         }
     }
     internal void UpdateValue(object Value)
@@ -97,6 +99,10 @@ public class ModSetting
 /// </summary>
 public class SettingsCheckBox : ModSetting
 {
+    /// <summary>
+    /// Get checkbox status
+    /// </summary>
+    public bool IsChecked { get => GetValue(); set => SetValue(value); }
     internal bool Value = false;
     internal bool DefaultValue = false;
 #if MSC
@@ -125,6 +131,15 @@ public class SettingsCheckBox : ModSetting
         UpdateValue(value);
     }
 
+    /// <summary>
+    /// Set name value
+    /// </summary>
+    /// <param name="value">new name</param>
+    public void SetName(string value)
+    {
+        UpdateName(value);
+    }
+
     internal SettingsCheckBox(string id, string name, bool value, Action doAction, bool visibleByDefault) : base(id, name, doAction, SettingsType.CheckBox, visibleByDefault)
     {
         Value = value;
@@ -140,7 +155,11 @@ public class SettingsCheckBox : ModSetting
 /// CheckBox group (aka radio button)
 /// </summary>
 public class SettingsCheckBoxGroup : ModSetting
-{
+{    
+    /// <summary>
+    /// Get checkbox status
+    /// </summary>
+    public bool IsChecked { get => GetValue(); set => SetValue(value); }
     internal bool Value = false;
     internal bool DefaultValue = false;
     internal string CheckBoxGroup = string.Empty;
@@ -170,6 +189,16 @@ public class SettingsCheckBoxGroup : ModSetting
         Value = value;
         UpdateValue(value);
     }
+
+    /// <summary>
+    /// Set name value
+    /// </summary>
+    /// <param name="value">new name</param>
+    public void SetName(string value)
+    {
+        UpdateName(value);
+    }
+
     internal SettingsCheckBoxGroup(string id, string name, bool value, string group, Action doAction, bool visibleByDefault) : base(id, name, doAction, SettingsType.CheckBoxGroup, visibleByDefault)
     {
         Value = value;
@@ -187,6 +216,10 @@ public class SettingsCheckBoxGroup : ModSetting
 /// </summary>
 public class SettingsSliderInt : ModSetting
 {
+    /// <summary>
+    /// Get Slider value
+    /// </summary>
+    public int SliderValue { get => GetValue(); set => SetValue(value); }
     internal int Value = 0;
     internal int DefaultValue = 0;
     internal int MinValue = 0;
@@ -219,6 +252,14 @@ public class SettingsSliderInt : ModSetting
         UpdateValue(value);
     }
 
+    /// <summary>
+    /// Set name value
+    /// </summary>
+    /// <param name="value">new name</param>
+    public void SetName(string value)
+    {
+        UpdateName(value);
+    }
     internal SettingsSliderInt(string id, string name, int value, int minValue, int maxValue, Action onValueChanged, string[] textValues, bool visibleByDefault) : base(id, name, onValueChanged, SettingsType.SliderInt, visibleByDefault)
     {
         Value = value;
@@ -237,7 +278,11 @@ public class SettingsSliderInt : ModSetting
 /// Settings Slider
 /// </summary>
 public class SettingsSlider : ModSetting
-{
+{  
+    /// <summary>
+    /// Get Slider value
+    /// </summary>
+    public float SliderValue { get => GetValue(); set => SetValue(value); }
     internal float Value = 0;
     internal float DefaultValue = 0;
     internal float MinValue = 0;
@@ -270,6 +315,15 @@ public class SettingsSlider : ModSetting
         UpdateValue(value);
     }
 
+    /// <summary>
+    /// Set name value
+    /// </summary>
+    /// <param name="value">new name</param>
+    public void SetName(string value)
+    {
+        UpdateName(value);
+    }
+
     internal SettingsSlider(string id, string name, float value, float minValue, float maxValue, Action onValueChanged, int decimalPoints, bool visibleByDefault) : base(id, name, onValueChanged, SettingsType.Slider, visibleByDefault)
     {
         Value = value;
@@ -289,6 +343,10 @@ public class SettingsSlider : ModSetting
 /// </summary>
 public class SettingsTextBox : ModSetting
 {
+    /// <summary>
+    /// Get TextBox value
+    /// </summary>
+    public string TextBoxValue { get => GetValue(); set => SetValue(value); }
     internal string Value = string.Empty;
     internal string DefaultValue = string.Empty;
     internal string Placeholder = string.Empty;
@@ -315,8 +373,39 @@ public class SettingsTextBox : ModSetting
     /// <param name="value">value</param>
     public void SetValue(string value)
     {
-        Value = value;
-        UpdateValue(value);
+        Value = value ?? string.Empty;
+        UpdateValue(Value);
+    }
+
+    /// <summary>
+    /// Set name value
+    /// </summary>
+    /// <param name="value">new name</param>
+    public void SetName(string value)
+    {
+        UpdateName(value);
+    }
+
+    /// <summary>
+    /// Set placeholder text
+    /// </summary>
+    /// <param name="value">new placeholder text</param>
+    public void SetPlaceholderText(string value)
+    {
+        Placeholder = value;
+        if (SettingsElement == null) return;
+        SettingsElement.placeholder.text = Placeholder;
+    }
+
+    /// <summary>
+    /// Change Content Type
+    /// </summary>
+    /// <param name="ct">Content type</param>
+    public void SetContentType(InputField.ContentType ct = InputField.ContentType.Standard)
+    {
+        ContentType = ct;
+        if (SettingsElement == null) return;
+        SettingsElement.textBox.contentType = ContentType;
     }
 
     internal SettingsTextBox(string id, string name, string value, string placeholder, InputField.ContentType contentType, bool visibleByDefault) : base(id, name, null, SettingsType.TextBox, visibleByDefault)
@@ -336,7 +425,11 @@ public class SettingsTextBox : ModSetting
 /// Settings TextArea
 /// </summary>
 public class SettingsTextArea : ModSetting
-{
+{    
+    /// <summary>
+    /// Get TextArea value
+    /// </summary>
+    public string TextAreaValue { get => GetValue(); set => SetValue(value); }
     internal string Value = string.Empty;
     internal string Placeholder = string.Empty;
 
@@ -359,6 +452,25 @@ public class SettingsTextArea : ModSetting
         UpdateValue(value);
     }
 
+    /// <summary>
+    /// Set name value
+    /// </summary>
+    /// <param name="value">new name</param>
+    public void SetName(string value)
+    {
+        UpdateName(value);
+    }
+
+    /// <summary>
+    /// Set placeholder text
+    /// </summary>
+    /// <param name="value">new placeholder text</param>
+    public void SetPlaceholderText(string value)
+    {
+        Placeholder = value;
+        if (SettingsElement == null) return;
+        SettingsElement.placeholder.text = Placeholder;
+    }
     internal SettingsTextArea(string id, string name, string value, string placeholder, bool visibleByDefault) : base(id, name, null, SettingsType.TextArea, visibleByDefault)
     {
         Value = value;
@@ -371,8 +483,17 @@ public class SettingsTextArea : ModSetting
 /// </summary>
 public class SettingsDropDownList : ModSetting
 {
+    /// <summary>
+    /// Gets or sets the index of the currently selected item.
+    /// </summary>
+    public int SelectedItemIndex { get => GetSelectedItemIndex(); set => SetSelectedItemIndex(value); }
+    
+    /// <summary>
+    /// Gets the name of the currently selected item.
+    /// </summary>
+    public string SelectedItemName { get => GetSelectedItemName(); }
     internal int Value = 0;
-    internal string[] ArrayOfItems = new string[0];
+    internal string[] ArrayOfItems = [];
     internal int DefaultValue = 0;
 #if MSC
     /// <summary>
@@ -398,6 +519,15 @@ public class SettingsDropDownList : ModSetting
     public string GetSelectedItemName()
     {
         return ArrayOfItems[Value];
+    }
+
+    /// <summary>
+    /// Set name value
+    /// </summary>
+    /// <param name="value">new name</param>
+    public void SetName(string value)
+    {
+        UpdateName(value);
     }
 
     /// <summary>
@@ -430,6 +560,10 @@ public class SettingsDropDownList : ModSetting
 /// </summary>
 public class SettingsColorPicker : ModSetting
 {
+    /// <summary>
+    /// Get Color Value
+    /// </summary>
+    public Color32 ColorValue { get => GetValue(); set=> SetValue(value); }
     internal string Value = "0,0,0,255";
     internal string DefaultColorValue = "0,0,0,255";
     internal bool ShowAlpha = false;
@@ -460,6 +594,14 @@ public class SettingsColorPicker : ModSetting
         Value = $"{col.r},{col.g},{col.b},{col.a}";
     }
 
+    /// <summary>
+    /// Set name value
+    /// </summary>
+    /// <param name="value">new name</param>
+    public void SetName(string value)
+    {
+        UpdateName(value);
+    }
 
     internal SettingsColorPicker(string id, string name, Color32 defaultColor, bool showAlpha, Action onColorChanged, bool visibleByDefault) : base(id, name, onColorChanged, SettingsType.ColorPicker, visibleByDefault)
     {
@@ -543,7 +685,15 @@ public class SettingsHeader : ModSetting
         if (HeaderElement == null) return;
         HeaderElement.HeaderTitle.color = color;
     }
-
+    /// <summary>
+    /// Set value for header Text
+    /// </summary>
+    /// <param name="value">value</param>
+    public void SetText(string value)
+    {
+        if (HeaderElement == null) return;
+        HeaderElement.HeaderTitle.text = value.ToUpper();
+    }
 
     internal SettingsHeader(string name, Color backgroundColor, Color textColor, bool collapsedByDefault, bool visibleByDefault) : base(null, name, null, SettingsType.HeaderGroup, visibleByDefault)
     {
@@ -560,6 +710,10 @@ public class SettingsHeader : ModSetting
 /// </summary>
 public class SettingsText : ModSetting
 {
+    /// <summary>
+    /// Text value for the SettingsText
+    /// </summary>
+    public string Text { get => GetValue(); set => SetValue(value); }
     internal TextAnchor Alignment = TextAnchor.MiddleLeft;
     /// <summary>
     /// Get Text value
@@ -567,7 +721,7 @@ public class SettingsText : ModSetting
     /// <returns>TextBox string value</returns>
     public string GetValue()
     {
-        return Name;
+        return SettingName;
     }
 
     /// <summary>
@@ -605,7 +759,7 @@ public class SettingsTitle : ModSetting
     /// <returns>TextBox string value</returns>
     public string GetValue()
     {
-        return Name;
+        return SettingName;
     }
 
     /// <summary>
@@ -636,7 +790,11 @@ public class SettingsTitle : ModSetting
 /// Settings Button 
 /// </summary>
 public class SettingsButton : ModSetting
-{
+{   
+    /// <summary>
+    /// Gets or sets the name of the button.
+    /// </summary>
+    public string ButtonName { get => SettingName; set => SetName(value); }
 #if MSC
     internal Color BackgroundColor = new Color32(85, 38, 0, 255);
 #elif MWC
@@ -645,6 +803,7 @@ public class SettingsButton : ModSetting
     internal Color TextColor = Color.white;
     internal ButtonIcon PredefinedIcon = ButtonIcon.None;
     internal Texture2D CustomIcon = null;
+    internal bool IconOnRight = false;
 
     /// <summary>
     /// Predefined button icons
@@ -745,6 +904,14 @@ public class SettingsButton : ModSetting
         KoFi
     }
 
+    /// <summary>
+    /// Set name value
+    /// </summary>
+    /// <param name="value">new name</param>
+    public void SetName(string value)
+    {
+        UpdateName(value.ToUpper());
+    }
     internal SettingsButton(string name, Action doAction, Color backgroundColor, Color textColor, bool visibleByDefault, ButtonIcon icon, Texture2D customIcon) : base(null, name, doAction, SettingsType.Button, visibleByDefault)
     {
         if (backgroundColor != Color.clear)
@@ -754,6 +921,7 @@ public class SettingsButton : ModSetting
         PredefinedIcon = icon;
         if (customIcon != null) { PredefinedIcon = ButtonIcon.Custom; }
         CustomIcon = customIcon;
+      //  IconOnRight = iconOnRight;
     }
 }
 

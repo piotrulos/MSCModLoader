@@ -11,20 +11,30 @@ internal class ModDisclosures
         None = 0,
         CodeWMDisclosure = 1,
         CodeWMDisclosureTM = 2,
-        UserDisclosureAssets = 4,
-        UserDisclosureCode = 8,
-        CodeReviewFound = 16,
-        CodeReviewFoundAssets = 32
+        CodeWMDisclosureAssets = 4,
+        UserDisclosureAssets = 8,
+        UserDisclosureCode = 16,
+        CodeReviewFoundAI = 32,
+        NexusAIDisclosure = 64
     }
     private DisclosureType disclosures = DisclosureType.None;
     internal string userDisclosureMessage = "";
     internal string codeReviewMessage = "";
+    internal string tmDisclosure = "";
 
-    internal bool IsDisclosed(DisclosureType type) => (disclosures & type) == type;
-    
+    internal bool GetDisclosure(DisclosureType type) => (disclosures & type) == type;
+    internal bool HasWMDisclosures()
+    {
+        return GetDisclosure(DisclosureType.CodeWMDisclosure) || GetDisclosure(DisclosureType.CodeWMDisclosureAssets);
+    }
     internal bool HasDisclosures => disclosures != DisclosureType.None;
     internal void EnsureAI() => disclosures |= DisclosureType.CodeWMDisclosure;
-    internal void EnsureAItm() => disclosures |= DisclosureType.CodeWMDisclosureTM;
+    internal void EnsureAIAssets() => disclosures |= DisclosureType.CodeWMDisclosure;
+    internal void EnsureAItm(string selfDisclosure)
+    {
+        disclosures |= DisclosureType.CodeWMDisclosureTM;
+        tmDisclosure = selfDisclosure;
+    }
 }
 internal class ModWarnings
 {

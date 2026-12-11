@@ -513,7 +513,11 @@ public class PopupElements
         f.SetBackgroundColor(Color.white);
         EndGroup();       
     }
-
+    public void AddHorizontalStretcher()
+    {
+        ModSetting m = new(SettingsType.HStretcher, true);
+        settingElements.Add(m);
+    }
     /// <summary>
     /// Add just a text (doesn't return anything on confirm)
     /// </summary>
@@ -545,9 +549,22 @@ public class PopupElements
     /// <param name="predefinedIcon">Add optional icon</param>
     /// <param name="visibleByDefault">Should this setting be visible by default</param>
     /// <returns>SettingsButton</returns>
-    public SettingsButton AddButton(string name, Action onClick, SettingsButton.ButtonIcon predefinedIcon = SettingsButton.ButtonIcon.None, bool visibleByDefault = true)
+    public SettingsButton AddButton(string name, Action onClick, SettingsButton.ButtonIcon predefinedIcon = SettingsButton.ButtonIcon.None, bool visibleByDefault = true) => AddButton(name, onClick, Color.black, Color.white, predefinedIcon, visibleByDefault);
+
+    /// <summary>
+    /// Add button that can execute function.
+    /// </summary>
+    /// <param name="name">Text on the button</param>
+    /// <param name="onClick">What to do when button is clicked</param>
+    /// <param name="btnColor">Button background color</param>
+    /// <param name="buttonTextColor">Button text color</param>
+    /// <param name="predefinedIcon">Add optional icon</param>
+    /// <param name="customIcon">Custom icon (Texture2D, should be POT minimum 16x16, no bigger than 64x64)</param>
+    /// <param name="visibleByDefault">Visible by default (default=true)</param>
+    /// <returns>SettingsButton</returns>
+    public SettingsButton AddButton(string name, Action onClick, Color btnColor, Color buttonTextColor, SettingsButton.ButtonIcon predefinedIcon = SettingsButton.ButtonIcon.None, bool visibleByDefault = true)
     {
-        SettingsButton s = new SettingsButton(name, onClick, Color.black, Color.white, visibleByDefault, predefinedIcon, null);
+        SettingsButton s = new SettingsButton(name, onClick, btnColor, buttonTextColor, visibleByDefault, predefinedIcon, null);
         settingElements.Add(s);
         return s;
     }
@@ -754,6 +771,10 @@ public class PopupWindow : PopupElements
     {
         WindowTitle = title;
     }
+    /// <summary>
+    /// Gets a value indicating whether the popup window is currently open.
+    /// </summary>
+    public bool IsOpen { get => popupWindow != null; }
     /// <summary>
     /// Show popup window
     /// </summary>

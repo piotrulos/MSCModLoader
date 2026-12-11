@@ -175,7 +175,7 @@ public class ModConsole : Mod
         if (console != null)
         {
             console.SetVisibility(true);
-            console.controller.AppendLogLine($"<color=red><b>{assemblyName}Error: </b>{str}</color>");
+            console.controller.AppendLogLine($"<color=#{new Color32(255,80,80,255).ToHexRGB()}><b>{assemblyName}Error: </b>{str}</color>");
         }
         System.Console.WriteLine($"{assemblyName} ERROR: {Regex.Replace(str, "<.*?>", string.Empty)}");
     }

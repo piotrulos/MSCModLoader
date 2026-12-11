@@ -1543,7 +1543,7 @@ public partial class ModLoader
                 if(asmGuid != "unknown")
                     crashedGuids.Add(asmGuid);
                 ModConsole.Error($"<b>{Path.GetFileName(file)}</b> - doesn't look like a mod or missing Mod subclass!{Environment.NewLine}<b>Details:</b> File loaded correctly, but failed to find Mod methods.{Environment.NewLine}If this is a reference put this file into \"<b>References</b>\" folder.{Environment.NewLine}");
-                InvalidMods.Add(new InvalidMods(Path.GetFileName(file), true, "File loaded correctly, but failed to find Mod methods.", [.. addRef], asmGuid));
+                InvalidMods.Add(new InvalidMods(Path.GetFileName(file), true, $"File loaded correctly, but failed to find Mod methods.{Environment.NewLine}If this is a reference put this file into \"<b>References</b>\" folder.", [.. addRef], asmGuid));
             }
         }
         catch (Exception e)
@@ -1573,10 +1573,16 @@ public partial class ModLoader
                 else
                 {
                     if (string.IsNullOrEmpty(e.Message))
-                        ModConsole.Error($"<b>{Path.GetFileName(file)}</b> - doesn't look like a mod, remove this file from mods folder!{Environment.NewLine}<b>Details:</b> {e.GetType().Name}{Environment.NewLine}");
+                    {
+                        ModConsole.Error($"<b>{Path.GetFileName(file)}</b> - doesn't look like a mod, remove this file from mods folder!{Environment.NewLine}<b>Details:</b> {e}{Environment.NewLine}");
+                        InvalidMods.Add(new InvalidMods(Path.GetFileName(file), false, e.ToString()));
+
+                    }
                     else
+                    {
                         ModConsole.Error($"<b>{Path.GetFileName(file)}</b> - doesn't look like a mod, remove this file from mods folder!{Environment.NewLine}<b>Details:</b> {e.GetFullMessage()}{Environment.NewLine}");
-                    InvalidMods.Add(new InvalidMods(Path.GetFileName(file), false, e.GetFullMessage()));
+                        InvalidMods.Add(new InvalidMods(Path.GetFileName(file), false, e.GetFullMessage()));
+                    }
                 }
             }
             if (devMode)
@@ -1590,7 +1596,7 @@ public partial class ModLoader
     {
         if (!string.IsNullOrEmpty(tmtrap) && tmtrap != "unknown")
         {
-            mod.disclosures.EnsureAItm(); //AI disclosure
+            mod.disclosures.EnsureAItm(tmtrap); //AI disclosure
         }
         for (int i = 0; i < types.Length; i++)
         {
@@ -1613,7 +1619,7 @@ public partial class ModLoader
         {
             if (res[i].EndsWith(".raw") || res[i].EndsWith(".bin") || res[i].EndsWith(".mca") || res[i].EndsWith(".mcw") || res[i].EndsWith(".pcm")) //GenAI asset formats
             {
-                mod.disclosures.EnsureAI();
+                mod.disclosures.EnsureAIAssets();
             }
         }
     }

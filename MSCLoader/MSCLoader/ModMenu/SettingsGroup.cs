@@ -11,6 +11,7 @@ internal class SettingsGroup : MonoBehaviour
     public LayoutElement conentsElement;
     public HorizontalOrVerticalLayoutGroup layoutGroup;
     public Outline outline;
+    public Shadow shadow;
     public Image background;
 
     [Header("Header Stuff")]
@@ -112,7 +113,7 @@ internal class SettingsGroup : MonoBehaviour
         }
         anim = false;
     }
-
+#if !Mini
     internal void SetupLaoyoutGroup(SettingsGroupLayout sgl)
     {
         layoutGroup.childForceExpandWidth = sgl.StretchElements;
@@ -121,7 +122,9 @@ internal class SettingsGroup : MonoBehaviour
         layoutGroup.padding = sgl.Padding;
 
         outline.enabled = sgl.OutlineEnabled;
+        shadow.enabled = sgl.OutlineEnabled;
         outline.effectColor = sgl.OutlineColor;
         background.color = sgl.BackgroundColor;
     }
+#endif
 }

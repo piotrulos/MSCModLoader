@@ -55,7 +55,12 @@ public static class MSCExtensions
         Color32 color2 = new((byte)Mathf.Clamp(Mathf.RoundToInt(color.r * 255f), 0, 255), (byte)Mathf.Clamp(Mathf.RoundToInt(color.g * 255f), 0, 255), (byte)Mathf.Clamp(Mathf.RoundToInt(color.b * 255f), 0, 255), 1);
         return $"{color2.r:X2}{color2.g:X2}{color2.b:X2}";
     }
-
+    /// <summary>Returns the color as a hexadecimal string in the format "RRGGBB".
+    /// </summary>
+    /// <param name="color">The color to be converted.</param>
+    /// <returns> Hexadecimal string representing the color.
+    /// </returns>
+    public static string ToHexRGB(this Color32 color) => ToHexRGB((Color)color); //Cast to avoid stack overflow
     /// <summary>Returns the color as a hexadecimal string in the format "RRGGBBAA".
     /// </summary>
     /// <param name="color">The color to be converted.</param>
@@ -66,6 +71,13 @@ public static class MSCExtensions
         Color32 color2 = new((byte)Mathf.Clamp(Mathf.RoundToInt(color.r * 255f), 0, 255), (byte)Mathf.Clamp(Mathf.RoundToInt(color.g * 255f), 0, 255), (byte)Mathf.Clamp(Mathf.RoundToInt(color.b * 255f), 0, 255), (byte)Mathf.Clamp(Mathf.RoundToInt(color.a * 255f), 0, 255));
         return $"{color2.r:X2}{color2.g:X2}{color2.b:X2}{color2.a:X2}";
     }
+    /// <summary>Returns the color as a hexadecimal string in the format "RRGGBBAA".
+    /// </summary>
+    /// <param name="color">The color to be converted.</param>
+    /// <returns>Hexadecimal string representing the color.
+    /// </returns>
+    public static string ToHexRGBA(this Color32 color) => ToHexRGBA((Color)color); //Cast to avoid stack overflow
+
 }
 
 /// <summary>
