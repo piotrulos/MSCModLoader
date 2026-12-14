@@ -12,28 +12,57 @@ internal class ModDisclosures
         CodeWMDisclosure = 1,
         CodeWMDisclosureTM = 2,
         CodeWMDisclosureAssets = 4,
-        UserDisclosureAssets = 8,
-        UserDisclosureCode = 16,
-        CodeReviewFoundAI = 32,
-        NexusAIDisclosure = 64
+        UserDisclosureCode = 8,
+        UserDisclosureAssets = 16,
+        NexusAIDisclosure = 32,
+        CodeReviewFoundAI = 64,
     }
     private DisclosureType disclosures = DisclosureType.None;
     internal string userDisclosureMessage = "";
-    internal string codeReviewMessage = "";
+    internal string otherMessage = "";
     internal string tmDisclosure = "";
-
+    internal bool unknown = true;
     internal bool GetDisclosure(DisclosureType type) => (disclosures & type) == type;
-    internal bool HasWMDisclosures()
-    {
-        return GetDisclosure(DisclosureType.CodeWMDisclosure) || GetDisclosure(DisclosureType.CodeWMDisclosureAssets);
-    }
-    internal bool HasDisclosures => disclosures != DisclosureType.None;
+    internal bool HasWMDisclosures => GetDisclosure(DisclosureType.CodeWMDisclosure) || GetDisclosure(DisclosureType.CodeWMDisclosureAssets);
+    internal bool HasDisclosures => (disclosures != DisclosureType.None) || !string.IsNullOrEmpty(otherMessage);
     internal void EnsureAI() => disclosures |= DisclosureType.CodeWMDisclosure;
     internal void EnsureAIAssets() => disclosures |= DisclosureType.CodeWMDisclosure;
     internal void EnsureAItm(string selfDisclosure)
     {
         disclosures |= DisclosureType.CodeWMDisclosureTM;
         tmDisclosure = selfDisclosure;
+    }
+    internal void ReadDisclosures(int flags, string disclosure, string other)
+    {
+        userDisclosureMessage = disclosure;
+        otherMessage = other;
+        if (flags == -2)
+        {
+            unknown = true;
+            return;
+        }
+        unknown = false;
+        if (flags == -1)
+        {
+            disclosures = DisclosureType.None;
+            return;
+        }
+        if((flags & 1) == 1)
+        {
+            disclosures |= DisclosureType.UserDisclosureCode;
+        }
+        if ((flags & 2) == 2) 
+        {
+            disclosures |= DisclosureType.UserDisclosureAssets;
+        }
+        if ((flags & 4) == 4)
+        {
+            disclosures |= DisclosureType.NexusAIDisclosure;
+        }
+        if ((flags & 8) == 8)
+        {
+            disclosures |= DisclosureType.CodeReviewFoundAI;
+        }
     }
 }
 internal class ModWarnings
@@ -48,13 +77,20 @@ internal class ModWarnings
         IsEarlyAccess = 16,
         ModifiedFile = 32,
         ProCompLayer = 64,
-        Incompatible = 128
+        Incompatible = 128,
+        IgnoresDocs = 256,
+        ExtensiveReflection = 512,
+        ImproperHarmony = 1024,
     }
     private WarningType warnings = WarningType.None;
+    internal string otherMessage = "";
+    internal string runtimeWarning = "";
     internal string[] nativeAssemblies = [];
-    internal bool HasWarnings => warnings != WarningType.None;
+    internal bool HasWarnings => (warnings != WarningType.None) || !string.IsNullOrEmpty(otherMessage) || !string.IsNullOrEmpty(runtimeWarning);
     internal bool GetWarning(WarningType type) => (warnings & type) == type;
     internal bool IsPro => GetWarning(WarningType.ProCompLayer);
+    internal bool IsSlop => GetWarning(WarningType.NoValidEntryPoint) || GetWarning(WarningType.IgnoresDocs) || GetWarning(WarningType.ExtensiveReflection);
+
 
     internal void NativeAssembliesFound(string[] assemblies)
     {
@@ -67,6 +103,27 @@ internal class ModWarnings
     internal void Incompatible() => warnings |= WarningType.Incompatible;
     internal void EAMod() => warnings |= WarningType.IsEarlyAccess;
     internal void ProCompatibility() => warnings |= WarningType.ProCompLayer;
+
+    internal void ReadWarnings(int flags, string other)
+    {
+        otherMessage = other;
+        if ((flags & 1) == 1)
+        {
+            warnings |= WarningType.IgnoresDocs;
+        }
+        if ((flags & 2) == 2)
+        {
+            warnings |= WarningType.ExtensiveReflection;
+        }
+        if ((flags & 4) == 4)
+        {
+            warnings |= WarningType.ImproperHarmony;
+        }
+        if ((flags & 8) == 8)
+        {
+            warnings |= WarningType.IsObfuscated;
+        }
+    }
 }
 
 public partial class Mod

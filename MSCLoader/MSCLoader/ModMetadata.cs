@@ -16,15 +16,26 @@ internal class RequiredList
 internal class ModVersions
 {
     public List<MetaVersion> versions = new List<MetaVersion>();
+    public List<MetaDisclosures> disclosures = new List<MetaDisclosures>();
     public string notFound = string.Empty;
 }
 internal class MetaVersion
 {
     public string mod_id;
     public string mod_version;
-    public byte mod_type;
+    public int mod_type;
     public int mod_rev;
     public string cached_date;
+}
+internal class MetaDisclosures
+{
+    public string mod_id;
+    public int nexus_id;
+    public int ai_flags;
+    public int warn_flags;
+    public string ai_disclosure;
+    public string other_warning;
+    public string other_ai_text;
 }
 internal class RefVersions
 {
@@ -530,6 +541,14 @@ internal class ModMetadata
                 if (mod.metadata == null) continue;
                 ModLoader.Instance.MetadataUpdateList.Add(mod.ID);
             }
+        }
+        for (int i = 0; i < mv.disclosures.Count; i++)
+        {
+            Mod mod = ModLoader.GetModByID(mv.disclosures[i].mod_id, true);
+            if (mod == null) continue;
+            mod.disclosures.ReadDisclosures(mv.disclosures[i].ai_flags, mv.disclosures[i].ai_disclosure, mv.disclosures[i].other_ai_text);
+            mod.warnings.ReadWarnings(mv.disclosures[i].warn_flags, mv.disclosures[i].other_warning);
+
         }
         for (int i = 0; i < mv.versions.Count; i++)
         {

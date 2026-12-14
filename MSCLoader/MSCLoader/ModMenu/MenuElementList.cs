@@ -17,30 +17,22 @@ internal class MenuElementList : MonoBehaviour
 
     [Header("Values")]
     public RawImage icon;
-    public Text Title, Author, Description, QuickInfo, WarningInfo, WarningText, DisabledText;
+    public Text Title, Author, Description, WarningText, DisabledText, InvalidText;
     public Button SettingsBtn, KeybindsBtn, InfoBtn, DisclosureBtn, WarningBtn, BugReportBtn;
-    public Toggle DisableMod;
-    public Texture2D invalidModIcon, ReferenceIcon, invalidReferenceIcon;
     public Material grayscaleMat;
 
     [Header("Additional Values")]
     public Text DownloadInfoTxt;
     public Button DownloadUpdateBtn, OpenDownloadWebsiteBtn;
 
-    [Header("Anim stuff")]
-    public RectTransform contents;
-    public GameObject quickInfo, warningInfo;
-    private bool collapsed;
-    private bool anim;
-
 #if !Mini
-    // private List<PopupWindow> popups = [];
     private PopupWindow warningsWindow, disclosureWindow, quickInfoWindow;
     private PopupSetting bugReport;
     private UniversalView uv;
-    public void ModInfoFill()
+    public void ModInfoFill(Mod m, UniversalView unv)
     {
-        if (mod == null) return;
+        uv = unv;
+        mod = m;
 
         if (mod.isDisabled)
         {
@@ -58,27 +50,18 @@ internal class MenuElementList : MonoBehaviour
         if (mod.disclosures.HasDisclosures)
         {
             DisclosureBtn.gameObject.SetActive(true);
-            //TODO
         }
         if (mod.warnings.HasWarnings)
         {
             WarningBtn.gameObject.SetActive(true);
             StartCoroutine(ImportantWarnings());
         }
-
+        ModButtonsPrep();
         Author.text = $"by <color=orange><b>{mod.Author}</b></color> (<color=aqua>{mod.Version}</color>)";
         if (string.IsNullOrEmpty(mod.Description))
             Description.text = "No short description provided...";
         else
             Description.text = mod.Description;
-        DisableMod.isOn = mod.isDisabled;
-    //    DisableMod.onValueChanged.AddListener(DisableThisMod);
-        QuickInfo.text = $"<color=yellow>ID:</color> <color=aqua>{mod.ID}</color> (MSCLoader <color=yellow>{mod.compiledVersion}</color>){Environment.NewLine}";
-        if (mod.updateAvailable)
-            QuickInfo.text += $"<color=yellow>Version:</color> <color=aqua>{mod.Version}</color> (<color=lime>{mod.UpdateInfo.mod_version} available</color>){Environment.NewLine}";
-        else
-            QuickInfo.text += $"<color=yellow>Version:</color> <color=aqua>{mod.Version}</color>{Environment.NewLine}";
-        QuickInfo.text += $"<color=yellow>Author:</color> <color=aqua>{mod.Author}</color>";
 
         if (mod.metadata != null)
         {
@@ -145,7 +128,6 @@ internal class MenuElementList : MonoBehaviour
                 ModConsole.Error(e.Message);
                 System.Console.WriteLine(e);
             }
-
         }
     }
 #endif
@@ -157,6 +139,19 @@ internal class MenuElementList : MonoBehaviour
 
         warningsWindow = ModUI.CreatePopupWindow($"{mod.Name} - Mod Warnings");
         warningsWindow.CreateGroup();
+        if (mod.warnings.IsSlop)
+        {
+            TitleWithLine(warningsWindow, "Improper Mod Configuration");
+            warningsWindow.CreateGroup().SetChildElementSpacingAndPadding(0, new(2, 2, 0, 2));
+            if(mod.warnings.GetWarning(ModWarnings.WarningType.NoValidEntryPoint))
+                warningsWindow.AddText($"- Mod doesn't use any valid entry points, this mod doesn't follow mod lifecycle and may cause issues.");
+            if (mod.warnings.GetWarning(ModWarnings.WarningType.IgnoresDocs))
+                warningsWindow.AddText($"- Code review showed that mod doesn't follow any modding standards, ignores every available feature.");
+            if (mod.warnings.GetWarning(ModWarnings.WarningType.ExtensiveReflection))
+                warningsWindow.AddText($"- Mod uses extensive reflection (including on public functions/variables), this can cause crashes.");
+
+            warningsWindow.EndGroup();
+        }
         if (mod.warnings.GetWarning(ModWarnings.WarningType.Incompatible))
         {          
             TitleWithLine(warningsWindow, "Incompatible Mod");
@@ -198,17 +193,16 @@ internal class MenuElementList : MonoBehaviour
             warningsWindow.AddText("This mod code is obfuscated, caution should be taken when using this mod. Obfuscated mods are harder to verify if they contain malicious code.");
             warningsWindow.EndGroup();
         }
-        if (mod.warnings.GetWarning(ModWarnings.WarningType.NoValidEntryPoint))
-        {
-            TitleWithLine(warningsWindow, "No Valid Entry Point");
-            warningsWindow.CreateGroup().SetChildElementSpacingAndPadding(0, new(2, 2, 0, 2));
-            warningsWindow.AddText("");//TODO
-            warningsWindow.EndGroup();
-        }
         if (mod.warnings.GetWarning(ModWarnings.WarningType.HarmonyUsage))
         {
             TitleWithLine(warningsWindow, "Harmony Usage");
-            warningsWindow.CreateGroup().SetChildElementSpacingAndPadding(5, new(2, 2, 0, 2));
+            if (mod.warnings.GetWarning(ModWarnings.WarningType.ImproperHarmony))
+            {
+                warningsWindow.CreateGroup(false, true, TextAlignment.Left,0,new(2,2,2,2)).EnableOutline(new Color32(255, 80, 80, 255));
+                warningsWindow.AddText("External code review shows improper harmony usage, see \"Other Information\" for more info");
+                warningsWindow.EndGroup();
+            }
+                warningsWindow.CreateGroup().SetChildElementSpacingAndPadding(5, new(2, 2, 0, 2));
             warningsWindow.AddText("This mod uses harmony patches, in majority of cases it's not needed, because patching FSM is not recommended due to FSM structure. To edit FSMs mods should use PlayMaker Extensions (exception is optimization mods)");
             warningsWindow.AddButton("View active patches made by this mod", delegate
             {
@@ -233,15 +227,21 @@ internal class MenuElementList : MonoBehaviour
                 ModUI.ShowCustomMessage(sb.ToString(), $"{mod.ID} - Harmony Patches", null, null, true, TextAlignment.Left, 15);
             });
             warningsWindow.EndGroup();
-
+        }
+        if (!string.IsNullOrEmpty(mod.warnings.otherMessage))
+        {
+            TitleWithLine(warningsWindow, "Other Information");
+            warningsWindow.CreateGroup().SetChildElementSpacingAndPadding(0, new(2, 2, 0, 2));
+            warningsWindow.AddText(mod.warnings.otherMessage);
+            warningsWindow.EndGroup();
         }
         warningsWindow.EndGroup();
         warningsWindow.ShowPopup();
-  //      popups.Add(warningsWindow);
 #endif
     }
     public void ShowModDisclosuresWindow()
     {
+#if !Mini
         if (mod == null) return;
         if (disclosureWindow != null && disclosureWindow.IsOpen) return;
 
@@ -256,7 +256,7 @@ internal class MenuElementList : MonoBehaviour
             disclosureWindow.AddText($"<color=yellow>{mod.disclosures.tmDisclosure}</color>");
             disclosureWindow.EndGroup();
         }
-        if (mod.disclosures.HasWMDisclosures())
+        if (mod.disclosures.HasWMDisclosures)
         {
             TitleWithLine(disclosureWindow, "Automatic AI detection");
             if (mod.disclosures.GetDisclosure(ModDisclosures.DisclosureType.CodeWMDisclosure))
@@ -268,13 +268,48 @@ internal class MenuElementList : MonoBehaviour
             if (mod.disclosures.GetDisclosure(ModDisclosures.DisclosureType.CodeWMDisclosureAssets))
             {
                 disclosureWindow.CreateGroup().SetChildElementSpacingAndPadding(0, new(2, 2, 0, 2));
-                disclosureWindow.AddText($"- Custom AI generetated asset format detected in Resources, most likely contains AI generated assets.");
+                disclosureWindow.AddText($"- Custom AI generetated asset format detected in resources, most likely contains AI generated assets.");
                 disclosureWindow.EndGroup();
             }
         }
+        if (mod.disclosures.GetDisclosure(ModDisclosures.DisclosureType.NexusAIDisclosure))
+        {
+            TitleWithLine(warningsWindow, "Nexusmods disclosure");
+            disclosureWindow.CreateGroup().SetChildElementSpacingAndPadding(0, new(2, 2, 0, 2));
+            disclosureWindow.AddText($"Mod is tagged on nexusmods as AI-Generated.");
+            disclosureWindow.EndGroup();
+        }
+        if (mod.disclosures.GetDisclosure(ModDisclosures.DisclosureType.UserDisclosureCode) || mod.disclosures.GetDisclosure(ModDisclosures.DisclosureType.UserDisclosureAssets))
+        {
+            TitleWithLine(disclosureWindow, "Author's disclosure");
+            disclosureWindow.CreateGroup().SetChildElementSpacingAndPadding(0, new(2, 2, 0, 2));
+            if (!string.IsNullOrEmpty(mod.disclosures.userDisclosureMessage))
+                disclosureWindow.AddText($"{mod.disclosures.userDisclosureMessage}");
+            disclosureWindow.AddHorizontalLine();
+            if (mod.disclosures.GetDisclosure(ModDisclosures.DisclosureType.UserDisclosureCode))
+                disclosureWindow.AddText($"Author disclosed that mod has AI generated code");
+            if (mod.disclosures.GetDisclosure(ModDisclosures.DisclosureType.UserDisclosureAssets))
+                disclosureWindow.AddText($"- Author disclosed that mod has AI generated assets");
 
+            disclosureWindow.EndGroup();
+        }
+        if (mod.disclosures.GetDisclosure(ModDisclosures.DisclosureType.CodeReviewFoundAI))
+        {
+            TitleWithLine(warningsWindow, "AI usage");
+            disclosureWindow.CreateGroup().SetChildElementSpacingAndPadding(0, new(2, 2, 0, 2));
+            disclosureWindow.AddText($"AI use has been confirmed by external review");
+            disclosureWindow.EndGroup();
+        }
+        if (!string.IsNullOrEmpty(mod.disclosures.otherMessage))
+        {
+            TitleWithLine(warningsWindow, "Other Information");
+            disclosureWindow.CreateGroup().SetChildElementSpacingAndPadding(0, new(2, 2, 0, 2));
+            disclosureWindow.AddText($"AI use has been confirmed by external review");
+            disclosureWindow.EndGroup();
+        }
         disclosureWindow.EndGroup();
         disclosureWindow.ShowPopup();
+#endif
     }
     public void ShowModInfoWindow()
     {
@@ -325,202 +360,301 @@ internal class MenuElementList : MonoBehaviour
         if (mod.AdditionalReferences != null && mod.AdditionalReferences.Length > 0 )
             quickInfoWindow.AddText($"<color=yellow>Additional references used by this Mod:</color>{Environment.NewLine}<color=aqua>{string.Join(", ", mod.AdditionalReferences)}</color>");
         quickInfoWindow.EndGroup();
-
-        //else
-        //    quickModInfoWindow.AddText($"<color=aqua>[None Detected]</color>");
-        //quickModInfoWindow.AddHorizontalLine();
-     /*   int savedDataCount = SaveLoad.saveFileData.GetTags().Where(x => x.StartsWith($"{mod.ID}||")).Count();
-        if (savedDataCount > 0)
-        {
-            TitleWithLine(quickInfoWindow, "Mod Saved Data");
-            quickInfoWindow.CreateGroup().SetChildElementPadding(new(2, 2, 0, 2));
-            //quickModInfoWindow.CreateGroup(true,false,TextAlignment.Left).SetChildElementSpacingAndPadding(3f,new(0,0,3,0));
-
-            quickInfoWindow.EndGroup();
-
-        }*/
         TitleWithLine(quickInfoWindow, "Short description");
         quickInfoWindow.CreateGroup().SetChildElementPadding(new(2, 2, 0, 2));
         quickInfoWindow.AddText(string.IsNullOrEmpty(mod.Description) ? "<i>No description provided...</i>" : mod.Description);
         quickInfoWindow.EndGroup();
 
 
-        // quickModInfoWindow.AddButton("Show More details", delegate { uv.FillMetadataInfo(mod); }, SettingsButton.ButtonIcon.Info);
         quickInfoWindow.ShowPopup();
 #endif
     }
-    internal void TitleWithLine(PopupWindow pw, string title)
-    {
-        pw.CreateGroup().SetChildElementSpacing(0);
-        pw.AddTitle($" <color=yellow>{title}</color>", TextAlignment.Left);
-        pw.AddHorizontalLine();
-        pw.EndGroup();
-    }
     public void ShowReferenceInfoWindow()
     {
+#if !Mini
+        if (quickInfoWindow != null && quickInfoWindow.IsOpen) return;
 
+        quickInfoWindow = ModUI.CreatePopupWindow($"{refs.AssemblyTitle} - Info");
+        quickInfoWindow.CreateGroup(true, false, TextAlignment.Left).SetChildElementPadding(new(2, 2, 0, 0));
+        quickInfoWindow.EndGroup();
+        quickInfoWindow.AddHorizontalLine();
+        quickInfoWindow.CreateGroup().SetChildElementSpacingAndPadding(0, new(2, 2, 0, 0));
+
+        SettingsText text = quickInfoWindow.AddText($"<color=orange>{refs.FileName}</color>{Environment.NewLine}" +
+            $"<color=yellow>ID:</color> <color=aqua>{refs.AssemblyID}</color>{Environment.NewLine}" +
+            $"<color=yellow>Title:</color> <color=aqua>{refs.AssemblyTitle}</color>{Environment.NewLine}");
+        if (string.IsNullOrEmpty(refs.AssemblyAuthor))
+            text.Text += $"<color=yellow>Author:</color> {(string.IsNullOrEmpty(refs.AssemblyAuthor) ? "<color=red>Unknown</color>" : "<color=aqua>{rf.AssemblyAuthor}</color>")}{Environment.NewLine}";
+        text.Text += $"<color=yellow>Version:</color> <color=aqua>{refs.AssemblyFileVersion}</color>{Environment.NewLine}";
+        text.Text += $"<color=yellow>Guid:</color> <color=aqua>{refs.Guid}</color>{Environment.NewLine}";
+
+
+        quickInfoWindow.EndGroup();
+        quickInfoWindow.ShowPopup();
+
+#endif
+    }
+    public void ShowReferenceWarningsWindow()
+    {
+#if !Mini
+        ModConsole.Warning("WTF4");
+
+        if (warningsWindow != null && warningsWindow.IsOpen) return;
+
+        warningsWindow = ModUI.CreatePopupWindow($"{refs.AssemblyTitle} - Warnings");
+        warningsWindow.CreateGroup();
+        if (refs.warnings.GetWarning(ModWarnings.WarningType.IsObfuscated))
+        {
+            TitleWithLine(warningsWindow, "Obfuscated File");
+            warningsWindow.CreateGroup().SetChildElementSpacingAndPadding(0, new(2, 2, 0, 2));
+            warningsWindow.AddText("This reference code is obfuscated, caution should be taken when using this mod. Obfuscated mods are harder to verify if they contain malicious code.");
+            warningsWindow.EndGroup();
+        }
+        if (!string.IsNullOrEmpty(refs.warnings.runtimeWarning))
+        {
+            TitleWithLine(warningsWindow, "Runtime mismatch");
+            warningsWindow.CreateGroup().SetChildElementSpacingAndPadding(0, new(2, 2, 0, 2));
+            warningsWindow.AddText(refs.warnings.runtimeWarning);
+            warningsWindow.EndGroup();
+        }
+        if (refs.Duplicate)
+        {
+            TitleWithLine(warningsWindow, "Loaded more than once");
+            warningsWindow.CreateGroup().SetChildElementPadding(new(2, 2, 0, 2));
+            warningsWindow.AddText($"This Reference has been detected to be loaded more than once.{Environment.NewLine}This can cause namespace conflict issues.{Environment.NewLine}" +
+                $"If you created this, make sure to keep same file name when releasing new version of reference.");
+            warningsWindow.EndGroup();
+        }
+        if (!string.IsNullOrEmpty(refs.warnings.otherMessage))
+        {
+            TitleWithLine(warningsWindow, "Other Information");
+            warningsWindow.CreateGroup().SetChildElementSpacingAndPadding(0, new(2, 2, 0, 2));
+            warningsWindow.AddText(refs.warnings.otherMessage);
+            warningsWindow.EndGroup();
+        }
+        warningsWindow.EndGroup();
+        warningsWindow.ShowPopup();
+#endif
+    }
+    public void ShowReferenceDisclosuresWindow()
+ {
+#if !Mini
+        if (disclosureWindow != null && disclosureWindow.IsOpen) return;
+
+        disclosureWindow = ModUI.CreatePopupWindow($"{refs.AssemblyTitle} - AI disclosures");
+        disclosureWindow.CreateGroup();
+        if (refs.disclosures.GetDisclosure(ModDisclosures.DisclosureType.CodeWMDisclosure))
+        {
+            TitleWithLine(disclosureWindow, "Automatic AI detection");
+            disclosureWindow.CreateGroup().SetChildElementSpacingAndPadding(0, new(2, 2, 0, 2));
+            disclosureWindow.AddText($"AI code patterns has been detected, reference most likely contains AI generated code.");
+            disclosureWindow.EndGroup();
+
+        }
+        if (refs.disclosures.GetDisclosure(ModDisclosures.DisclosureType.UserDisclosureCode))
+        {
+            TitleWithLine(disclosureWindow, "Author's disclosure");
+            disclosureWindow.CreateGroup().SetChildElementSpacingAndPadding(0, new(2, 2, 0, 2));
+            if (!string.IsNullOrEmpty(refs.disclosures.userDisclosureMessage))
+                disclosureWindow.AddText($"{refs.disclosures.userDisclosureMessage}");
+            disclosureWindow.AddHorizontalLine();
+            disclosureWindow.AddText($"Author disclosed that reference has AI generated code");
+
+            disclosureWindow.EndGroup();
+        }
+        if (refs.disclosures.GetDisclosure(ModDisclosures.DisclosureType.CodeReviewFoundAI))
+        {
+            TitleWithLine(warningsWindow, "AI usage");
+            disclosureWindow.CreateGroup().SetChildElementSpacingAndPadding(0, new(2, 2, 0, 2));
+            disclosureWindow.AddText($"AI use has been confirmed by external review");
+            disclosureWindow.EndGroup();
+        }
+        if (!string.IsNullOrEmpty(refs.disclosures.otherMessage))
+        {
+            TitleWithLine(warningsWindow, "Other Information");
+            disclosureWindow.CreateGroup().SetChildElementSpacingAndPadding(0, new(2, 2, 0, 2));
+            disclosureWindow.AddText($"AI use has been confirmed by external review");
+            disclosureWindow.EndGroup();
+        }
+        disclosureWindow.EndGroup();
+        disclosureWindow.ShowPopup();
+#endif
     }
 #if !Mini
-    IEnumerator ImportantWarnings()
-    {
-        bool hasImportantWanings = false;
-        while (true)
-        {
-            if (mod.warnings.GetWarning(ModWarnings.WarningType.IsEarlyAccess))
-            {
-                hasImportantWanings = true;
-                WarningText.gameObject.SetActive(true);
-                WarningText.text = "<color=aqua>Early Access Mod</color>";
-                yield return new WaitForSeconds(3);
-            }
+ internal void TitleWithLine(PopupWindow pw, string title)
+ {
+
+     pw.CreateGroup().SetChildElementSpacing(0);
+     pw.AddTitle($" <color=yellow>{title}</color>", TextAlignment.Left);
+     pw.AddHorizontalLine();
+     pw.EndGroup();
+
+ }
+ IEnumerator ImportantWarnings()
+ {
+     bool hasImportantWanings = false;
+     while (true)
+     {
+         if (mod.warnings.IsSlop)
+         {
+             hasImportantWanings = true;
+             WarningText.gameObject.SetActive(true);
+             WarningText.text = "Improper Mod Configuration";
+             yield return new WaitForSeconds(3);
+         }
+         if (mod.warnings.GetWarning(ModWarnings.WarningType.IsEarlyAccess))
+         {
+             hasImportantWanings = true;
+             WarningText.gameObject.SetActive(true);
+             WarningText.text = "<color=aqua>Early Access Mod</color>";
+             yield return new WaitForSeconds(3);
+         }
 #if MSC
-            if (mod.warnings.GetWarning(ModWarnings.WarningType.ProCompLayer) || (mod.AdditionalReferences != null && mod.AdditionalReferences.Contains("MSCLoader.Features")))
-            {
-                hasImportantWanings = true;
-                WarningText.gameObject.SetActive(true);
-                WarningText.text = "<color=lightblue>Compatibility Mode (Pro)</color>";
-                yield return new WaitForSeconds(3);
-            }
+         if (mod.warnings.GetWarning(ModWarnings.WarningType.ProCompLayer) || (mod.AdditionalReferences != null && mod.AdditionalReferences.Contains("MSCLoader.Features")))
+         {
+             hasImportantWanings = true;
+             WarningText.gameObject.SetActive(true);
+             WarningText.text = "<color=lightblue>Compatibility Mode (Pro)</color>";
+             yield return new WaitForSeconds(3);
+         }
 #endif
 #if MWC
-            if (mod.warnings.GetWarning(ModWarnings.WarningType.Incompatible))
-            {
-                hasImportantWanings = true;
-                WarningText.gameObject.SetActive(true);
-                WarningText.text = "<color=lightblue>My Summer Car Mod</color>";
-                yield return new WaitForSeconds(3);
-            }
+         if (mod.warnings.GetWarning(ModWarnings.WarningType.Incompatible))
+         {
+             hasImportantWanings = true;
+             WarningText.gameObject.SetActive(true);
+             WarningText.text = "<color=lightblue>My Summer Car Mod</color>";
+             yield return new WaitForSeconds(3);
+         }
 #endif
-            if (mod.warnings.GetWarning(ModWarnings.WarningType.IsObfuscated))
-            {
-                hasImportantWanings = true;
-                WarningText.gameObject.SetActive(true);
-                WarningText.text = "!Obfuscated File!";
-                yield return new WaitForSeconds(3);
-            }
-            if (mod.warnings.GetWarning(ModWarnings.WarningType.NativeAssemblies))
-            {
-                hasImportantWanings = true;
-                WarningText.gameObject.SetActive(true);
-                WarningText.text = "Native calls";
-                yield return new WaitForSeconds(2);
-            }
-            if (!hasImportantWanings) 
-                break;
-        }
-        yield return null;
-    }
-    public void ModButtonsPrep(UniversalView uvs)
-    {
-        uv = uvs;
-        if (Settings.GetModSettings(mod).Count > 0)
-        {
-            SettingsBtn.gameObject.SetActive(true);
-            SettingsBtn.onClick.AddListener(delegate
-            {
-                uv.FillSettings(mod);
-            });
-        }
-        if (Keybind.GetKeybinds(mod).Count > 0)
-        {
-            KeybindsBtn.gameObject.SetActive(true);
-            KeybindsBtn.onClick.AddListener(delegate
-            {
-                uv.FillKeybinds(mod);
-            });
-        }
-      /*  MoreInfoBtn.onClick.AddListener(delegate
-        {
-            uv.FillMetadataInfo(mod);
-        });*/
-        if (mod.metadata == null || !ModLoader.CheckSteam())
-        {
-            BugReportBtn.gameObject.SetActive(false);
-        }
-        else
-        {
-            if (mod.metadata.type == 9 || mod.metadata.type == 2 || mod.metadata.type == 0 || string.IsNullOrEmpty(mod.metadata.sign) || mod.metadata.sign == "0")
-            {
-                BugReportBtn.gameObject.SetActive(false);
-            }
-        }
-    }
+         if (mod.warnings.GetWarning(ModWarnings.WarningType.IsObfuscated))
+         {
+             hasImportantWanings = true;
+             WarningText.gameObject.SetActive(true);
+             WarningText.text = "!Obfuscated File!";
+             yield return new WaitForSeconds(3);
+         }
+         if (mod.warnings.GetWarning(ModWarnings.WarningType.NativeAssemblies))
+         {
+             hasImportantWanings = true;
+             WarningText.gameObject.SetActive(true);
+             WarningText.text = "Native calls";
+             yield return new WaitForSeconds(2);
+         }
+         if (!hasImportantWanings) 
+             break;
+     }
+     yield return null;
+ }
+ public void ModButtonsPrep()
+ {
+     if (Settings.GetModSettings(mod).Count > 0)
+     {
+         SettingsBtn.gameObject.SetActive(true);
+         SettingsBtn.onClick.AddListener(delegate
+         {
+             uv.FillSettings(mod);
+         });
+     }
+     if (Keybind.GetKeybinds(mod).Count > 0)
+     {
+         KeybindsBtn.gameObject.SetActive(true);
+         KeybindsBtn.onClick.AddListener(delegate
+         {
+             uv.FillKeybinds(mod);
+         });
+     }
+     if (mod.metadata == null || !ModLoader.CheckSteam())
+     {
+         BugReportBtn.gameObject.SetActive(false);
+     }
+     else
+     {
+         if (mod.metadata.type == 9 || mod.metadata.type == 2 || mod.metadata.type == 0 || string.IsNullOrEmpty(mod.metadata.sign) || mod.metadata.sign == "0")
+         {
+             BugReportBtn.gameObject.SetActive(false);
+         }
+     }
+ }
     public void InvalidMod(InvalidMods mod)
     {
-        Title.text = $"<color=red>{mod.FileName}</color>";
+        Title.text = $"<color=#{new Color32(255, 80, 80, 255).ToHexRGB()}>{mod.FileName}</color>";
         WarningBtn.gameObject.SetActive(true);
         BugReportBtn.gameObject.SetActive(false);
         InfoBtn.gameObject.SetActive(false);
         WarningText.gameObject.SetActive(true);
         WarningText.text = "Failed to load";
-        icon.texture = invalidModIcon;
+        icon.material = grayscaleMat;
+        InvalidText.gameObject.SetActive(true);
         Author.text = string.Empty;
         Description.text = $"Failed to load this mod{Environment.NewLine}Click Warning icon for more information";
-        WarningBtn.onClick.RemoveAllListeners();
+        WarningBtn.onClick = new Button.ButtonClickedEvent();
         WarningBtn.onClick.AddListener(() =>
-        {
-            if (warningsWindow != null && warningsWindow.IsOpen) return;
+     {
+         if (warningsWindow != null && warningsWindow.IsOpen) return;
 
-            warningsWindow = ModUI.CreatePopupWindow("Failed to load");
-            warningsWindow.CreateGroup();
-            TitleWithLine(warningsWindow, "This file failed to load");
-            warningsWindow.CreateGroup().SetChildElementPadding(new(2, 2, 0, 2));
-            warningsWindow.AddText($"Failed to load this file{Environment.NewLine}Error: <color=yellow>{mod.ErrorMessage}</color>");
-            if (mod.IsManaged)
-            {
-                if(!string.IsNullOrEmpty(mod.AsmGuid))
-                    warningsWindow.AddText($"Guid: <color=yellow>{mod.AsmGuid}</color>");
-                if (mod.AdditionalRefs.Count > 0)
-                    warningsWindow.AddText($"Additional references: <color=aqua>{string.Join(", ", [.. mod.AdditionalRefs])}</color>");
-            }
-            else
-            {
-                warningsWindow.AddText($"<color=aqua>!!! This doesn't look like a valid mod file. !!!</color>");
-            }
-            warningsWindow.EndGroup();
-            warningsWindow.EndGroup();
-            warningsWindow.ShowPopup();
-        });
-  /*    WarningInfo.text = $"<color=orange>This Mod failed to load.</color>{Environment.NewLine}Error: <color=yellow>{mod.ErrorMessage}</color>";
-        if (mod.IsManaged)
-        {
-            QuickInfo.text = $"<color=orange>This mod failed to load.</color>{Environment.NewLine}Guid: <color=yellow>{mod.AsmGuid}</color>";
-            if (mod.AdditionalRefs.Count > 0)
-                QuickInfo.text += $"{Environment.NewLine}Additional references: <color=aqua>{string.Join(", ", mod.AdditionalRefs.ToArray())}</color>";
-        }
-        else
-            QuickInfo.text = $"<color=orange>This doesn't look like a valid mod file.</color>";
-
-        DisableMod.gameObject.SetActive(false);
-        MoreInfoBtn.gameObject.SetActive(false);*/
+         warningsWindow = ModUI.CreatePopupWindow("Failed to load");
+         warningsWindow.CreateGroup();
+         TitleWithLine(warningsWindow, "This file failed to load");
+         warningsWindow.CreateGroup().SetChildElementPadding(new(2, 2, 0, 2));
+         warningsWindow.AddText($"Failed to load this file{Environment.NewLine}Error: <color=#{new Color32(255, 80, 80, 255).ToHexRGB()}>{mod.ErrorMessage}</color>");
+         if (mod.IsManaged)
+         {
+             if (!string.IsNullOrEmpty(mod.AsmGuid))
+                 warningsWindow.AddText($"Guid: <color=yellow>{mod.AsmGuid}</color>");
+             if (mod.AdditionalRefs.Count > 0)
+                 warningsWindow.AddText($"Additional references: <color=aqua>{string.Join(", ", [.. mod.AdditionalRefs])}</color>");
+         }
+         else
+         {
+             warningsWindow.AddText($"<color=aqua>!!! This doesn't look like a valid mod file. !!!</color>");
+         }
+         warningsWindow.EndGroup();
+         warningsWindow.EndGroup();
+         warningsWindow.ShowPopup();
+     });
     }
+
     public void ReferenceInfoFill(References rf)
     {
+        refs = rf;
         if (rf.Invalid)
         {
-            Title.text = $"<color=red>{rf.FileName}</color>";
+            Title.text = $"<color=#{new Color32(255, 80, 80, 255).ToHexRGB()}>{rf.FileName}</color>";
             Author.text = string.Empty;
             WarningText.text = "Failed to load";
-            Description.text = "<color=yellow>Failed to load this reference</color>";
+            Description.text = $"<color=yellow>Failed to load this reference</color>{Environment.NewLine}Click Warning icon for more information";
             WarningText.gameObject.SetActive(true);
-            WarningBtn.gameObject.SetActive(true);
-            icon.texture = invalidReferenceIcon;
-            WarningInfo.text = $"<color=orange>This Reference failed to load.</color>{Environment.NewLine}";
-            WarningInfo.text += $"If this is native (c++) library, put in near .exe file{Environment.NewLine}";
-            WarningInfo.text += $"Exception: <color=yellow>{rf.ExMessage}</color>";
-            QuickInfo.text = $"<color=orange>This Reference failed to load.</color>{Environment.NewLine}";
 
+            icon.material = grayscaleMat;
+            InvalidText.gameObject.SetActive(true);
+            InfoBtn.gameObject.SetActive(false);
+            WarningBtn.gameObject.SetActive(true);
+            WarningBtn.onClick = new Button.ButtonClickedEvent();
+            WarningBtn.onClick.AddListener(() =>
+            {
+                ModConsole.Warning("WTF3");
+
+                if (warningsWindow != null && warningsWindow.IsOpen) return;
+
+                warningsWindow = ModUI.CreatePopupWindow("Failed to load");
+                warningsWindow.CreateGroup();
+                TitleWithLine(warningsWindow, "This file failed to load");
+                warningsWindow.CreateGroup().SetChildElementPadding(new(2, 2, 0, 2));
+                warningsWindow.AddText($"This Reference failed to load.{Environment.NewLine}If this is native (c++) library, put in near .exe file{Environment.NewLine}" +
+                    $"Exception: <color=#{new Color32(255, 80, 80, 255).ToHexRGB()}>{refs.ExMessage}</color>");
+                warningsWindow.EndGroup();
+                warningsWindow.EndGroup();
+                warningsWindow.ShowPopup();
+            });
             return;
         }
+        if(rf.warnings.HasWarnings) WarningBtn.gameObject.SetActive(true);
+        if(rf.disclosures.HasDisclosures) DisclosureBtn.gameObject.SetActive(true);
         Title.text = rf.AssemblyTitle;
         if (ModLoader.Instance.ReferencesList.Where(x => x.Guid == rf.Guid).ToArray().Length > 1)
         {
-            WarningText.text = "Loaded more than once";
-            WarningText.gameObject.SetActive(true);
             WarningBtn.gameObject.SetActive(true);
-            WarningInfo.text = $"<color=yellow>This Reference has been detected to be loaded more than once.</color>{Environment.NewLine}";
-            WarningInfo.text += $"This can cause namespace conflict issues.{Environment.NewLine}";
-            WarningInfo.text += $"<color=yellow>If you created this, make sure to keep same file name when releasing new version of reference.</color>{Environment.NewLine}";
         }
         if (string.IsNullOrEmpty(rf.AssemblyAuthor))
             Author.text = $"by <color=orange>Unknown</color> (<color=aqua>{rf.AssemblyFileVersion}</color>)";
@@ -530,16 +664,6 @@ internal class MenuElementList : MonoBehaviour
             Description.text = "No description provided...";
         else
             Description.text = rf.AssemblyDescription;
-        QuickInfo.text = $"<color=orange>{rf.FileName}</color>{Environment.NewLine}";
-        QuickInfo.text += $"<color=yellow>ID:</color> <color=aqua>{rf.AssemblyID}</color>{Environment.NewLine}";
-        QuickInfo.text += $"<color=yellow>Title:</color> <color=aqua>{rf.AssemblyTitle}</color>{Environment.NewLine}";
-        if (string.IsNullOrEmpty(rf.AssemblyAuthor))
-            QuickInfo.text += $"<color=yellow>Author:</color> <color=red>Unknown</color>{Environment.NewLine}";
-        else
-            QuickInfo.text += $"<color=yellow>Author:</color> <color=aqua>{rf.AssemblyAuthor}</color>{Environment.NewLine}";
-        QuickInfo.text += $"<color=yellow>Version:</color> <color=aqua>{rf.AssemblyFileVersion}</color>{Environment.NewLine}";
-        //  QuickInfo.text += $"<color=yellow>Guid test:</color> <color=aqua>{rf.Guid}</color>{Environment.NewLine}";
-
     }
     internal void ShowChangelog(string id, string ver, string name)
     {
@@ -800,8 +924,6 @@ internal class MenuElementList : MonoBehaviour
                 DownloadUpdateBtn.gameObject.SetActive(false);
             OpenDownloadWebsiteBtn.gameObject.SetActive(false);
             InfoBtn.onClick.AddListener(() => ShowChangelog(refs.AssemblyID, refs.UpdateInfo.ref_version, refs.AssemblyTitle));
-
-            icon.texture = ReferenceIcon;
         }
         if (mod != null)
         {
@@ -969,8 +1091,6 @@ internal class MenuElementList : MonoBehaviour
                     ModLoader.ModException(e, mod);
                 }
                 Title.text = mod.Name;
-                //  WarningText.text = string.Empty;
-                // WarningText.gameObject.SetActive(false);
                 DisabledText.gameObject.SetActive(false);
                 icon.material = null;
                 if (onEnableExist)
@@ -990,60 +1110,4 @@ internal class MenuElementList : MonoBehaviour
             quickInfoWindow.ClosePopup();
     }
 #endif
-    public void ToggleInfo()
-    {
-        if (anim) return;
-        if (collapsed)
-        {
-            StartCoroutine(Anim(true));
-            quickInfo.SetActive(false);
-        }
-        else
-        {
-            StartCoroutine(Anim(false));
-            quickInfo.SetActive(true);
-        }
-    }
-    public void ToggleWarning()
-    {
-        if (anim) return;
-        if (collapsed)
-        {
-            StartCoroutine(Anim(true));
-            warningInfo.SetActive(false);
-        }
-        else
-        {
-            StartCoroutine(Anim(false));
-            warningInfo.SetActive(true);
-        }
-    }
-    IEnumerator Anim(bool expand)
-    {
-
-        anim = true;
-        if (expand)
-        {
-            for (int i = 0; i < 50; i++)
-            {
-                contents.localScale = new Vector3(1, (float)System.Math.Round(contents.localScale.y + 0.02f, 2), 1);
-                yield return null;
-            }
-            collapsed = false;
-        }
-        else
-        {
-
-            for (int i = 0; i < 50; i++)
-            {
-                contents.localScale = new Vector3(1, (float)System.Math.Round(contents.localScale.y - 0.02f, 2), 1);
-                yield return null;
-            }
-            collapsed = true;
-
-        }
-        anim = false;
-    }
-
-
 }

@@ -9,7 +9,7 @@ internal class ModMenuView : MonoBehaviour
 {
     public Text ModTab, ReferenceTab, UpdateTab;
 
-    public GameObject ModElementPrefab, ReferenceElementPrefab, UpdateElementPrefab;
+    public GameObject ModElementPrefab, ReferenceElementPrefab, NativeReferenceElementPrefab, UpdateElementPrefab;
 
     [Header("Settings Elements Prefabs")]
     public GameObject HeaderGroupPrefab;
@@ -56,9 +56,7 @@ internal class ModMenuView : MonoBehaviour
         for (int i = 0; i < filteredList.Length; i++)
         {
             GameObject mod = Instantiate(ModElementPrefab);
-            mod.GetComponent<MenuElementList>().mod = filteredList[i];
-            mod.GetComponent<MenuElementList>().ModInfoFill();
-            mod.GetComponent<MenuElementList>().ModButtonsPrep(universalView);
+            mod.GetComponent<MenuElementList>().ModInfoFill(filteredList[i], universalView);
             mod.transform.SetParent(listView.transform, false);
             mod.SetActive(true);
             yield return null;

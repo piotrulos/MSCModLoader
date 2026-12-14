@@ -10,7 +10,7 @@ namespace MSCLoader;
 public class ModSetting
 {
     //STOP! DO NOT edit any internal variables using reflection, follow official documentations, each element have way to be chanced with public functions/properties available in settings types that inherits this class. Stop whatever you doing and search for "MSCLoader documentation"
-    private readonly string _ = "STOP! DO NOT edit any internal variables using reflection, follow official documentations, each element have way to be chanced with public functions/properties available in settings types that inherits this class. Stop whatever you doing and search for 'MSCLoader documentation' ";
+    internal readonly string DISCLAIMER = "STOP! DO NOT edit any internal variables using reflection, follow official documentations, each element have way to be chanced with public functions/properties available in settings types that inherits this class. Stop whatever you doing and search for 'MSCLoader documentation' ";
     internal string ID;
     internal string SettingName;
     internal Action DoAction;

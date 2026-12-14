@@ -122,6 +122,7 @@ public partial class ModLoader
             }
             else if (requestResult.StartsWith("{"))
             {
+                ModConsole.Warning(requestResult);
                 ModVersions v = JsonConvert.DeserializeObject<ModVersions>(requestResult);
                 File.WriteAllText(Path.Combine(SettingsFolder, Path.Combine("MSCLoader_Settings", "updateInfo.json")), requestResult);
                 ModMetadata.ReadUpdateInfo(v);

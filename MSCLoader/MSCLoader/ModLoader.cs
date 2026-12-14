@@ -647,6 +647,8 @@ public partial class ModLoader
     }
     private void LoadReferencesMeta(Assembly ass, string fn)
     {
+        Type[] asmTypes = ass.GetTypes();
+
         References reference = new References()
         {
             AssemblyID = ass.GetName().Name,
@@ -666,7 +668,27 @@ public partial class ModLoader
         Console.WriteLine($"GUID: {reference.Guid}");
         Console.WriteLine($"ReferenceID: {reference.AssemblyID} (v{reference.AssemblyFileVersion}) [{reference.AssemblyAuthor}]");
         if (!ass.ImageRuntimeVersion.Equals(Assembly.GetExecutingAssembly().ImageRuntimeVersion))
+        {
             ModConsole.Warning($"File <b>{Path.GetFileName(fn)}</b> is targeting runtime version <b>{ass.ImageRuntimeVersion}</b> which is different than current running version <b>{Assembly.GetExecutingAssembly().ImageRuntimeVersion}</b>. This may cause unexpected behaviours (like crashes), check if this reference compatible with mono2.0/net3.5");
+            reference.warnings.runtimeWarning = $"This reference is targeting runtime version <b>{ass.ImageRuntimeVersion}</b> which is different than current running version <b>{Assembly.GetExecutingAssembly().ImageRuntimeVersion}</b>. This may cause unexpected behaviours (like crashes), check if this reference compatible with mono2.0/net3.5";
+        }
+        for (int i = 0; i < asmTypes.Length; i++)
+        {
+            if (asmTypes[i].Name.ToLower().Contains("confusedby"))
+            {
+                reference.warnings.Obf();
+            }
+            MethodInfo[] me = asmTypes[i].GetMethods(BindingFlags.DeclaredOnly | BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Static);
+
+            for (int j = 0; j < me.Length; j++)
+            {
+                if (me[j].Name.ToLower().StartsWith("ensure"))
+                {
+                    reference.disclosures.EnsureAI();
+                    continue;
+                }
+            }
+        }
     }
     private void LoadCoreAssets()
     {
